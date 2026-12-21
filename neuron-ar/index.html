@@ -36,17 +36,19 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #view{position:absolute;inset:0;width:100%;height:100%}
 #bar{background:var(--panel);display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#msg{flex:1 1 100%;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg{flex:1 1 100%;min-height:18px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #msg.good{color:var(--ok)}#msg.bad{color:#ffb39c}
 #bar button{min-height:34px;padding:4px 10px;font-size:13px;border-radius:9px}
+#bar .ico{width:34px;padding:0;display:inline-grid;place-items:center;font-size:16px;font-weight:800}
+.ic{display:inline-flex;align-items:center;gap:4px}
+#detBtn{position:absolute;top:8px;right:8px;min-height:30px;padding:3px 10px;font-size:12px;border-radius:8px;background:#0a1633cc;border:1.5px solid var(--line)}
+#detBtn[aria-pressed=true]{border-color:#7fd6ff;color:#7fd6ff}
 #back{background:transparent;border:1.5px solid var(--line)}
 .tog{background:transparent;border:1.5px solid var(--line)}
 .tog[aria-pressed=true]{border-color:var(--seen);color:var(--seen)}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 #bar .seg button{border-radius:0;background:transparent;color:var(--mute)}
 #bar .seg button[aria-pressed=true]{background:var(--seen);color:#1a1400}
-#hint{flex:1 1 100%;margin:0;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rot{display:none;color:var(--seen)}
 #frz{position:absolute;top:8px;left:8px;background:var(--seen);color:#1a1400;font-weight:800;font-size:12px;padding:2px 8px;border-radius:6px}
 #sheet{position:absolute;inset:0;background:#0006;display:grid;place-items:center;padding:12px}
 .card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;box-shadow:0 10px 30px #0008}
@@ -64,8 +66,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #shB input{width:20px;height:20px;accent-color:var(--sig)}
 #shB .acts{gap:6px}#shB .acts button{min-height:38px;font-size:14px;padding:6px 12px}
 .def b{color:var(--seen)}
-@media (orientation:portrait){#rot{display:inline}}
-@media (orientation:landscape) and (max-height:520px){#bar{flex-wrap:nowrap;gap:6px;padding-top:4px}#msg{flex:1 1 90px;font-size:12px}#hint{display:none}#bar button{min-height:30px;padding:2px 8px;font-size:12px}}
+@media (orientation:landscape) and (max-height:520px){#bar{flex-wrap:nowrap;gap:6px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}#msg{flex:1 1 90px;font-size:12px}#bar button{min-height:30px;padding:2px 8px;font-size:12px}#bar .ico{width:30px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 
@@ -91,23 +92,20 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <section id="app" hidden>
   <div id="stage"><canvas id="view" aria-label="Kamerabild mit AR-Einblendung. Tippe auf ein Teil für eine Erklärung."></canvas>
     <div id="frz" hidden>Standbild</div>
+    <button id="detBtn" class="tog" aria-pressed="false">Details</button>
     <div id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shHead"><h2 id="shT"></h2><button id="shX" aria-label="Schließen">✕</button></div><div id="shB"></div></div></div>
   </div>
   <div id="bar">
     <span id="msg">Suche Marker …</span>
     <div class="row">
-      <button id="stimBtn" class="pri" disabled>Reiz</button>
-      <span class="seg" role="group" aria-label="Woher kommt der Reiz?"><button id="srcN" aria-pressed="true">Anderes Neuron</button><button id="srcE" aria-pressed="false">Druckreiz</button></span>
-    </div>
-    <div class="row">
-      <button id="detBtn" class="tog" aria-pressed="false">Details</button>
+      <button id="stimBtn" class="pri ic" disabled>Reiz <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg></button>
+      <span class="seg" role="group" aria-label="Woher kommt der Reiz?"><button id="srcN" aria-pressed="true">Neuron</button><button id="srcE" aria-pressed="false">Druckreiz</button></span>
       <button id="schauBtn" class="tog" aria-pressed="false">Schaubild</button>
-      <button id="freeze" class="tog" aria-pressed="false">Standbild</button>
-      <button id="helpBtn">Hilfe</button>
-      <button id="optBtn" hidden>Mehr</button>
-      <button id="back">Zurück</button>
+      <button id="freeze" class="tog ico" aria-pressed="false" aria-label="Standbild" title="Standbild"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+      <button id="helpBtn" class="ico" aria-label="Hilfe" title="Hilfe">?</button>
+      <button id="optBtn" class="ico" hidden aria-label="Mehr" title="Mehr">⋯</button>
+      <button id="back" class="ico" aria-label="Zurück" title="Zurück"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <p id="hint"><span id="hintTxt">Erst das Neuron zusammenbauen – dann lässt es sich reizen.</span> <span id="rot">· Tipp: Handy quer halten für mehr Bild.</span></p>
   </div>
 </section>
 
@@ -306,13 +304,16 @@ function drawScene(ctx, map, scale, now, res) {
       tag(ctx, m([cx, cy - off]), C.NAMES[id], `rgb(${col})`, scale);
     }
   }
-  // Details: weitere Strukturen nur im Overlay
   hitDetails = [];
+  // Myelinscheide immer sichtbar (außer im Schaubild, das sie selbst zeigt)
+  if (res.labels && !(res.complete && schaubild)) {
+    SEGS.forEach(([a, b]) => { if (a === 162) return; poly(rr(a, b, 8), 'rgba(255,226,140,.6)', 'rgba(201,162,39,.95)', 1.5); const c = P([(a + b) / 2, 0]); if (c) hitDetails.push({ k: 'myelin', box: [c[0] - 16, c[1] - 10, 32, 20], a: c }); });
+  }
+  // Details: weitere Strukturen nur im Overlay
   if (res.labels && showDetails) {
     const D = '127,214,255';
     if (!schaubild) ell(DETAILS.kern.at(), 7, 7, 'rgba(75,35,145,.85)', `rgb(${D})`, 1.5);
     poly([[100, 9], [113, 3.4], [113, -3.4], [100, -9]], null, `rgb(${D})`, 2);
-    { const q = rr(136, 157, 8); poly(q, 'rgba(255,226,140,.25)', `rgb(${D})`, 2); }
     NODES_IN.forEach(x => ell([x, 0], 2.6, 5.5, null, `rgb(${D})`, 2));
     for (const [k, d] of Object.entries(DETAILS)) {
       const a = P(d.at()), l = P(d.lab); if (!a || !l) continue;
@@ -487,14 +488,10 @@ function loop(now) {
   if (sheetKind === 'help') fillHelpStatus();
   // UI
   $('stimBtn').disabled = !complete;
-  { const dt = stim ? now - stim.t : 1e9;
-    $('hintTxt').textContent = !complete ? 'Erst das Neuron zusammenbauen – dann lässt es sich reizen.'
-      : dt < T_D + T_S ? (stim.src === 'env' ? 'Druckreiz: Die Erregung entsteht direkt am Soma.' : 'Ein anderes Neuron erregt die Dendriten – die Erregung läuft zum Soma.')
-      : dt < T_D + T_S + AD ? 'Aktionspotenzial: Es springt von Schnürring zu Schnürring.'
-      : dt < STIM_LEN ? 'Endknöpfchen: Vesikel schütten Neurotransmitter aus.'
-      : 'Neuron komplett! Tippe auf „Reiz“ – oder auf ein Teil für eine Erklärung.'; }
   const n = map.size, err = res.pairs.find(p => p.msg);
-  if (complete) showMsg('Neuron vollständig ✓', 'good');
+  const sdt = stim ? now - stim.t : 1e9;
+  if (complete && sdt < STIM_LEN) showMsg(sdt < T_D + T_S ? (stim.src === 'env' ? 'Druckreiz am Soma' : 'Dendriten leiten zum Soma') : sdt < T_D + T_S + AD ? 'Aktionspotenzial springt von Schnürring zu Schnürring' : 'Endknöpfchen: Neurotransmitter werden ausgeschüttet', 'good');
+  else if (complete) showMsg('Neuron vollständig ✓', 'good');
   else if (err) showMsg(err.msg, 'bad');
   else if (!n) showMsg('Suche Marker … Kamera auf das Modell richten.');
   else { const miss = [1, 2, 3, 4].filter(i => !map.has(i)).map(i => C.NAMES[i]); showMsg(`${n} von 4 Teilen erkannt` + (miss.length ? ` – fehlt: ${miss.join(', ')}` : '')); }
@@ -566,7 +563,7 @@ function setFreeze(on) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(src, 0, 0);
     frozen = { cv, t: performance.now() };
   } else frozen = null;
-  $('freeze').setAttribute('aria-pressed', !!frozen); $('freeze').textContent = frozen ? 'Weiter' : 'Standbild'; $('frz').hidden = !frozen;
+  $('freeze').setAttribute('aria-pressed', !!frozen); $('freeze').innerHTML = frozen ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>' : '<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M7 5h3.5v14H7zM13.5 5H17v14h-3.5z\" fill=\"currentColor\"/></svg>'; $('freeze').setAttribute('aria-label', frozen ? 'Weiter' : 'Standbild'); $('frz').hidden = !frozen;
 }
 $('freeze').onclick = () => setFreeze(!frozen);
 
