@@ -22,7 +22,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #hero{width:100%;aspect-ratio:3.3/1;background:#0e1c40;border-radius:18px;display:block}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .acts small{color:var(--mute)}
-.dl{margin:0;color:var(--mute);font-size:14px}.dl a{color:var(--ink)}
+.dl{margin:0;font-size:15px}.dl a{color:var(--ink);font-weight:700}
+.go{display:flex;gap:10px;max-width:460px}.go button{flex:1 1 0;white-space:nowrap}
 #camErr{background:#3a1410;border:2px solid var(--sig);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
 #camErr p{margin:0;font-weight:500}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
@@ -75,13 +76,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="lead">Teile zusammenstecken, Kamera drüber, Reiz auslösen.</p>
     </div>
     <canvas id="hero" aria-label="Animiertes Neuron: ein Impuls läuft von den Dendriten über Soma und Axon zu den Endknöpfchen"></canvas>
-    <div class="acts">
+    <div class="go">
       <button class="pri" id="camBtn">Kamera starten</button>
-      <button id="demoBtn">Demo ohne Kamera</button>
+      <button id="demoBtn">Ohne Kamera</button>
+    </div>
+    <div class="acts">
       <small id="camNote">Läuft im Browser (Safari oder Chrome). Beim ersten Start die Kamera erlauben.</small>
     </div>
-    <p class="dl">Zum Selberdrucken: <a href="Neuron_Druckdateien_3MF_OBJ.zip">Druckdateien zweifarbig (3MF/OBJ)</a> · <a href="Neuron_Druckdateien_STL.zip">STL einzeln</a> · <a href="Neuron_Testbogen.pdf">Papier-Testbogen (PDF)</a></p>
     <div id="camErr" role="alert" hidden><p id="camErrTxt"></p><div class="acts"><button id="permBtn" hidden>Kamera-Erlaubnis ändern</button></div></div>
+    <p class="dl"><a href="drucken.html">Zum Selberdrucken: Druckdateien, Testbogen und Anleitung →</a></p>
   </div>
 </section>
 
@@ -512,9 +515,9 @@ const FLIP = { 3: [0, 0, 180] };
 let perms = null;
 const camErr = (t, showPerm) => { $('camErrTxt').textContent = t; $('camErr').hidden = false; $('permBtn').hidden = !showPerm; };
 const resetCamBtn = () => { $('camBtn').disabled = false; $('camBtn').textContent = 'Kamera starten'; };
-const NO_CAM = 'Die Kamera lässt sich hier nicht starten. Öffne die Seite direkt in Safari oder Chrome (nicht in einer anderen App) und erlaube den Kamerazugriff. Die Demo funktioniert überall.';
+const NO_CAM = 'Die Kamera lässt sich hier nicht starten. Öffne die Seite direkt in Safari oder Chrome (nicht in einer anderen App) und erlaube den Kamerazugriff. Ohne Kamera geht die Demo.';
 $('camBtn').onclick = async () => {
-  $('camErr').hidden = true; $('camBtn').disabled = true; $('camBtn').textContent = 'Kamera startet …';
+  $('camErr').hidden = true; $('camBtn').disabled = true; $('camBtn').textContent = 'Startet …';
   const slow = setTimeout(() => camErr('Warte auf die Kamera-Erlaubnis … Falls oben eine Frage erscheint, bitte „Erlauben“ tippen.'), 4000);
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'Unavailable' };

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neuron selber drucken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1633;--panel:#13244d;--line:#2a3d6e;--ink:#eef2ff;--mute:#a9b6dc;--sig:#ff6b3d;--ok:#3ddc97}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:max(24px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) 48px max(5vw,16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800}h1 span{color:var(--sig)}
+h2{font-size:21px;margin-bottom:8px}
+p{margin:0 0 8px}.mute{color:var(--mute)}
+a{color:var(--ink)}
+.back{font-weight:700;text-decoration:none;color:var(--mute)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.opt{background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.opt b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:18px}
+.opt .tag{font-size:13px;color:var(--ok);font-weight:700}
+.btn{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--sig);color:#1b0a04;font-weight:700;text-decoration:none;margin-top:6px}
+.btn.alt{background:var(--ink);color:var(--bg)}
+section{background:var(--panel);border-radius:14px;padding:16px 18px}
+ol,ul{margin:0;padding-left:1.2em}li{margin-bottom:4px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}td:nth-child(2){white-space:nowrap}th{color:var(--mute);font-weight:500}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Zurück zur AR-Seite</a>
+  <div>
+    <h1>Neuron <span>selber drucken</span></h1>
+    <p class="mute">Vier flache Steckteile: Dendriten, Soma, Axon und Endknöpfchen. Jedes Teil trägt einen schwarz-weißen Marker, den die Kamera erkennt.</p>
+  </div>
+
+  <div class="opts">
+    <div class="opt"><span class="tag">Empfohlen</span><b>Zweifarbig drucken</b><p>Für Drucker mit Mehrfarb-System (z. B. Bambu A1 Mini mit AMS). Die Farben stecken schon in der Datei: 3MF für Bambu Studio oder OBJ mit Farben.</p><a class="btn" href="Neuron_Druckdateien_3MF_OBJ.zip" download>3MF + OBJ laden</a></div>
+    <div class="opt"><b>Zweifarbig, einzelne STL</b><p>Für jeden Slicer: pro Teil eine STL für den weißen Körper und eine für den schwarzen Marker. Beide zusammen laden und Filamente zuweisen.</p><a class="btn alt" href="Neuron_Druckdateien_STL.zip" download>STL laden</a></div>
+    <div class="opt"><b>Einfarbig + Aufkleber</b><p>Für Drucker mit nur einer Farbe: Teile in Weiß drucken und die Marker als Aufkleber in Originalgröße aufkleben.</p><a class="btn alt" href="Neuron_einfarbig_mit_Aufklebern.zip" download>STL + Aufkleber laden</a></div>
+    <div class="opt"><b>Ohne Drucker testen</b><p>Testbogen auf Papier: eine Seite mit dem fertigen Neuron, eine Seite zum Ausschneiden und Zusammenlegen.</p><a class="btn alt" href="Neuron_Testbogen.pdf" download>Testbogen (PDF)</a></div>
+  </div>
+
+  <section>
+    <h2>Druckeinstellungen</h2>
+    <ul>
+      <li>Körper <b>weiß</b>, Marker <b>schwarz</b> – matt ist besser als glänzend (weniger Spiegelungen).</li>
+      <li>Schichthöhe 0,2 mm (die Marker sind genau 3 Schichten tief), 15 % Füllung, ohne Stützen, flach auf der Platte.</li>
+      <li>Der Farbwechsel passiert nur in den obersten 3 Schichten – wenig Abfall.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>In Bambu Studio</h2>
+    <ol>
+      <li><b>3MF:</b> Datei öffnen, links Filament 1 auf Weiß und Filament 2 auf Schwarz stellen, fertig.</li>
+      <li><b>OBJ:</b> OBJ und die gleichnamige .mtl im selben Ordner lassen. Beim Import Weiß und Schwarz den passenden Filamenten zuordnen.</li>
+      <li><b>STL:</b> Körper und Marker eines Teils gleichzeitig ins Fenster ziehen, „als ein Objekt mit mehreren Teilen laden“ bestätigen, dem Marker-Teil Schwarz zuweisen.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Die Teile</h2>
+    <div class="tw"><table>
+      <tr><th>Teil</th><th>Größe</th><th>Steckverbindung</th></tr>
+      <tr><td>Dendriten</td><td>117 × 100 mm</td><td>runder Knopf → Soma</td></tr>
+      <tr><td>Soma</td><td>67 × 68 mm</td><td>nimmt Knopf und Schwalbenschwanz auf</td></tr>
+      <tr><td>Axon</td><td>160 × 36 mm</td><td>Schwalbenschwanz → Soma, T-Stück → Endknöpfchen</td></tr>
+      <tr><td>Endknöpfchen</td><td>88 × 97 mm</td><td>nimmt das T-Stück auf</td></tr>
+    </table></div>
+    <p class="mute" style="margin-top:10px">Alle Teile sind 6 mm dick und passen auf eine 180-mm-Platte. Jede Verbindung passt nur an einer Stelle. Zu stramm? Kante kurz entgraten oder im Slicer die Elefantenfuß-Kompensation auf 0,15 mm stellen.</p>
+  </section>
+
+  <section>
+    <h2>Aufkleber richtig drucken</h2>
+    <p>Das PDF mit <b>100 %</b> drucken, nicht „an Seite anpassen“. Das schwarze Quadrat muss genau 30 mm breit sein – daneben ist ein Kontrollstrich. Jeden Marker mittig auf die quadratische Fläche des passenden Teils kleben.</p>
+  </section>
+
+  <a class="back" href="./">← Zurück zur AR-Seite</a>
+</main>
+</body>
+</html>
