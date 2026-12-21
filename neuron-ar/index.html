@@ -1,0 +1,620 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}</style></head><body><title>Neuron in der Hand</title>
+<meta name="claude:search" content="Augmented-Reality-Lernseite für ein 3D-gedrucktes Neuron aus vier Steckteilen: Dendriten, Soma, Axon und Endknöpfchen. Die Kamera erkennt die Marker auf den Teilen, prüft den Zusammenbau und lässt darüber ein Aktionspotenzial laufen, mit Messkurve am Axonhügel. Dunkle Kamera-App mit Status-Chips, Reiz-Knöpfen und Demo ohne Kamera.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1633;--panel:#13244d;--line:#2a3d6e;--ink:#eef2ff;--mute:#a9b6dc;--sig:#ff6b3d;--ok:#3ddc97;--seen:#ffd23f;--off:#6c7aa6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer;color:var(--ink);background:var(--line)}
+button:focus-visible{outline:3px solid var(--seen);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--sig);color:#1b0a04}
+#start{height:100%;overflow-y:auto;padding:max(24px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) 32px max(5vw,16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:24px}
+#start h1{font-size:clamp(34px,6vw,54px);font-weight:800}
+#start h1 span{color:var(--sig)}
+.lead{font-size:17px;color:var(--mute);max-width:62ch;margin:10px 0 0}
+#hero{width:100%;aspect-ratio:3.3/1;background:#0e1c40;border-radius:18px;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.acts small{color:var(--mute)}
+.dl{margin:0;color:var(--mute);font-size:14px}.dl a{color:var(--ink)}
+#camErr{background:#3a1410;border:2px solid var(--sig);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+#camErr p{margin:0;font-weight:500}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.steps li{background:var(--panel);border-radius:14px;padding:16px}
+.steps b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:18px;margin-bottom:4px}
+.steps p{margin:0;color:var(--mute);font-size:15px}
+#app{height:100%;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;background:#000;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%}
+#bar{background:var(--panel);display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#msg{flex:1 1 100%;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg.good{color:var(--ok)}#msg.bad{color:#ffb39c}
+#bar button{min-height:34px;padding:4px 10px;font-size:13px;border-radius:9px}
+#back{background:transparent;border:1.5px solid var(--line)}
+.tog{background:transparent;border:1.5px solid var(--line)}
+.tog[aria-pressed=true]{border-color:var(--seen);color:var(--seen)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+#bar .seg button{border-radius:0;background:transparent;color:var(--mute)}
+#bar .seg button[aria-pressed=true]{background:var(--seen);color:#1a1400}
+#hint{flex:1 1 100%;margin:0;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rot{display:none;color:var(--seen)}
+#frz{position:absolute;top:8px;left:8px;background:var(--seen);color:#1a1400;font-weight:800;font-size:12px;padding:2px 8px;border-radius:6px}
+#sheet{position:absolute;inset:0;background:#0006;display:grid;place-items:center;padding:12px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;box-shadow:0 10px 30px #0008}
+.shHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.shHead h2{font-size:20px;flex:1}
+#shX{min-height:36px;width:36px;padding:0;background:transparent;border:1.5px solid var(--line)}
+#shB p{margin:0 0 8px;font-size:15px}
+.card.small{max-width:340px;padding:10px 12px}.card.small .shHead h2{font-size:16px}.card.small #shB p{font-size:13px;line-height:1.45}
+#shB ul{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:4px}
+#shB li{display:flex;gap:8px;align-items:center;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--off)}
+.dot.seen{background:var(--seen)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--sig)}
+#shB h3{font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:700}
+#shB label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px;cursor:pointer}
+#shB input{width:20px;height:20px;accent-color:var(--sig)}
+#shB .acts{gap:6px}#shB .acts button{min-height:38px;font-size:14px;padding:6px 12px}
+.def b{color:var(--seen)}
+@media (orientation:portrait){#rot{display:inline}}
+@media (orientation:landscape) and (max-height:520px){#bar{flex-wrap:nowrap;gap:6px;padding-top:4px}#msg{flex:1 1 90px;font-size:12px}#hint{display:none}#bar button{min-height:30px;padding:2px 8px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<section id="start">
+  <div class="wrap">
+    <div>
+      <h1>Neuron <span>in der Hand</span></h1>
+      <p class="lead">Teile zusammenstecken, Kamera drüber, Reiz auslösen.</p>
+    </div>
+    <canvas id="hero" aria-label="Animiertes Neuron: ein Impuls läuft von den Dendriten über Soma und Axon zu den Endknöpfchen"></canvas>
+    <div class="acts">
+      <button class="pri" id="camBtn">Kamera starten</button>
+      <button id="demoBtn">Demo ohne Kamera</button>
+      <small id="camNote">Läuft im Browser (Safari oder Chrome). Beim ersten Start die Kamera erlauben.</small>
+    </div>
+    <p class="dl">Zum Selberdrucken: <a href="Neuron_Druckdateien_3MF_OBJ.zip">Druckdateien zweifarbig (3MF/OBJ)</a> · <a href="Neuron_Druckdateien_STL.zip">STL einzeln</a> · <a href="Neuron_Testbogen.pdf">Papier-Testbogen (PDF)</a></p>
+    <div id="camErr" role="alert" hidden><p id="camErrTxt"></p><div class="acts"><button id="permBtn" hidden>Kamera-Erlaubnis ändern</button></div></div>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <div id="stage"><canvas id="view" aria-label="Kamerabild mit AR-Einblendung. Tippe auf ein Teil für eine Erklärung."></canvas>
+    <div id="frz" hidden>Standbild</div>
+    <div id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shHead"><h2 id="shT"></h2><button id="shX" aria-label="Schließen">✕</button></div><div id="shB"></div></div></div>
+  </div>
+  <div id="bar">
+    <span id="msg">Suche Marker …</span>
+    <div class="row">
+      <button id="stimBtn" class="pri" disabled>Reiz</button>
+      <span class="seg" role="group" aria-label="Woher kommt der Reiz?"><button id="srcN" aria-pressed="true">Anderes Neuron</button><button id="srcE" aria-pressed="false">Druckreiz</button></span>
+    </div>
+    <div class="row">
+      <button id="detBtn" class="tog" aria-pressed="false">Details</button>
+      <button id="schauBtn" class="tog" aria-pressed="false">Schaubild</button>
+      <button id="freeze" class="tog" aria-pressed="false">Standbild</button>
+      <button id="helpBtn">Hilfe</button>
+      <button id="optBtn" hidden>Mehr</button>
+      <button id="back">Zurück</button>
+    </div>
+    <p id="hint"><span id="hintTxt">Erst das Neuron zusammenbauen – dann lässt es sich reizen.</span> <span id="rot">· Tipp: Handy quer halten für mehr Bild.</span></p>
+  </div>
+</section>
+
+<script src="lib/cv.js"></script>
+<script src="lib/aruco.js"></script>
+<script src="lib/aruco_4x4_1000.js"></script>
+<script>
+// Kernlogik: Homographie, Zusammenbau-Check. Läuft im Browser und in Node (für Tests).
+const NeuroCore = (() => {
+  const HALF = 15; // halbe Markergröße in mm
+  const CENTERS = { 1: [0, 0], 2: [75, 0], 3: [179, 0], 4: [285, 0] };
+  const NAMES = { 1: 'Dendriten', 2: 'Soma', 3: 'Axon', 4: 'Endknöpfchen' };
+  // Prüfpaare: [Teil, Bezugsteil]
+  const PAIRS = [[1, 2], [3, 2], [4, 3]];
+  const PHR = { 1: ['Die Dendriten', 'sind'], 3: ['Das Axon', 'ist'], 4: ['Die Endknöpfchen', 'sind'] };
+  const POS_TOL = 12, ANG_TOL = 22;
+
+  const modelCorners = id => {
+    const [cx, cy] = CENTERS[id];
+    return [[cx - HALF, cy + HALF], [cx + HALF, cy + HALF], [cx + HALF, cy - HALF], [cx - HALF, cy - HALF]];
+  };
+
+  // Homographie per DLT (normalisiert), src/dst: Arrays von [x,y]
+  function homography(src, dst) {
+    const norm = pts => {
+      let mx = 0, my = 0; pts.forEach(p => { mx += p[0]; my += p[1]; }); mx /= pts.length; my /= pts.length;
+      let d = 0; pts.forEach(p => { d += Math.hypot(p[0] - mx, p[1] - my); }); d /= pts.length;
+      const s = Math.SQRT2 / (d || 1);
+      return { T: [s, 0, -s * mx, 0, s, -s * my, 0, 0, 1], p: pts.map(p => [s * (p[0] - mx), s * (p[1] - my)]) };
+    };
+    const a = norm(src), b = norm(dst);
+    // Normalgleichungen für h (h33 = 1)
+    const N = Array.from({ length: 8 }, () => new Float64Array(9));
+    const add = (row, rhs) => { for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) N[i][j] += row[i] * row[j]; N[i][8] += row[i] * rhs; } };
+    for (let k = 0; k < a.p.length; k++) {
+      const [x, y] = a.p[k], [u, v] = b.p[k];
+      add([x, y, 1, 0, 0, 0, -u * x, -u * y], u);
+      add([0, 0, 0, x, y, 1, -v * x, -v * y], v);
+    }
+    for (let c = 0; c < 8; c++) { // Gauss mit Pivot
+      let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(N[r][c]) > Math.abs(N[p][c])) p = r;
+      [N[c], N[p]] = [N[p], N[c]];
+      if (Math.abs(N[c][c]) < 1e-12) return null;
+      for (let r = 0; r < 8; r++) if (r !== c) { const f = N[r][c] / N[c][c]; for (let j = c; j < 9; j++) N[r][j] -= f * N[c][j]; }
+    }
+    const h = []; for (let i = 0; i < 8; i++) h.push(N[i][8] / N[i][i]); h.push(1);
+    // H = Tb^-1 * Hn * Ta
+    const Tb = b.T, sb = Tb[0];
+    const Tbi = [1 / sb, 0, -Tb[2] / sb, 0, 1 / sb, -Tb[5] / sb, 0, 0, 1];
+    return mul(mul(Tbi, h), a.T);
+  }
+  function mul(A, B) {
+    const C = new Array(9).fill(0);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) C[i * 3 + j] += A[i * 3 + k] * B[k * 3 + j];
+    return C;
+  }
+  function apply(H, p) {
+    const w = H[6] * p[0] + H[7] * p[1] + H[8];
+    return [(H[0] * p[0] + H[1] * p[1] + H[2]) / w, (H[3] * p[0] + H[4] * p[1] + H[5]) / w];
+  }
+
+  // markers: Map id -> [[x,y] x4] (Bildkoordinaten, Ecken im Uhrzeigersinn ab oben links)
+  function analyze(markers) {
+    const res = { present: {}, partH: {}, pairs: [], complete: false, H: null, messages: [] };
+    for (const id of [1, 2, 3, 4]) {
+      const c = markers.get(id);
+      res.present[id] = !!c;
+      if (c) {
+        const H = homography(modelCorners(id), c);
+        if (H) res.partH[id] = H;
+      }
+    }
+    for (const [m, r] of PAIRS) {
+      const pr = { part: m, ref: r, ok: false, state: 'missing', msg: '' };
+      if (markers.get(m) && markers.get(r)) {
+        const Hinv = homography(markers.get(r), modelCorners(r)); // Bild -> Modell (im Rahmen des Bezugsteils)
+        const mc = markers.get(m).map(p => apply(Hinv, p));
+        const cx = mc.reduce((s, p) => s + p[0], 0) / 4, cy = mc.reduce((s, p) => s + p[1], 0) / 4;
+        const ang = Math.atan2(mc[1][1] - mc[0][1], mc[1][0] - mc[0][0]) * 180 / Math.PI; // soll 0
+        const [ex, ey] = CENTERS[m];
+        const dist = Math.hypot(cx - ex, cy - ey);
+        pr.dist = dist; pr.angle = ang;
+        const rel = (cx - CENTERS[r][0]) * Math.sign(ex - CENTERS[r][0]); // >0 = richtige Seite
+        const P = PHR[m];
+        if (Math.abs(ang) > 140) { pr.state = 'flipped'; pr.msg = `${P[0]} ${P[1]} falsch herum – um 180° drehen.`; }
+        else if (rel < 0) { pr.state = 'side'; pr.msg = `${P[0]} ${P[1]} auf der falschen Seite.`; }
+        else if (Math.abs(ang) > ANG_TOL) { pr.state = 'angle'; pr.msg = `${P[0]} ${P[1]} verdreht.`; }
+        else if (dist > POS_TOL) { pr.state = 'loose'; pr.msg = `${P[0]} ${P[1]} noch nicht eingesteckt.`; }
+        else { pr.state = 'ok'; pr.ok = true; }
+      }
+      res.pairs.push(pr);
+    }
+    // Folgefehler unterdrücken: wenn das Bezugsteil selbst falsch sitzt, erst das reparieren
+    for (const pr of res.pairs) {
+      const refPair = res.pairs.find(q => q.part === pr.ref);
+      if (refPair && !refPair.ok && pr.state !== 'missing') { pr.state = 'waiting'; pr.ok = false; pr.msg = ''; }
+    }
+    res.complete = res.pairs.every(p => p.ok);
+    if (res.complete) {
+      const src = [], dst = [];
+      for (const id of [1, 2, 3, 4]) { modelCorners(id).forEach(p => src.push(p)); markers.get(id).forEach(p => dst.push(p)); }
+      res.H = homography(src, dst);
+    }
+    return res;
+  }
+
+  return { CENTERS, NAMES, PAIRS, modelCorners, homography, apply, analyze };
+})();
+
+
+</script>
+<script>
+{
+const GEO = {"markerSize": 30.0, "parts": {"1": {"name": "Dendriten", "center": [0.0, 0.0], "outline": [[-55.58, -30.94], [-57.12, -30.12], [-57.94, -28.59], [-57.65, -26.59], [-56.42, -25.36], [-36.16, -23.1], [-18.0, -9.17], [-18.0, -4.14], [-40.81, -6.88], [-54.64, -17.68], [-57.21, -17.75], [-58.89, -15.81], [-58.93, -14.35], [-58.08, -12.83], [-47.77, -4.72], [-61.96, 1.73], [-62.89, 3.2], [-62.93, 4.66], [-61.08, 6.8], [-58.78, 6.74], [-41.54, -0.92], [-18.0, 1.9], [-18.0, 7.17], [-38.13, 19.18], [-55.93, 23.15], [-57.89, 25.19], [-57.46, 27.72], [-55.23, 28.99], [-43.64, 26.55], [-49.94, 36.42], [-49.12, 39.12], [-46.41, 39.94], [-44.5, 38.66], [-34.88, 24.23], [-18.0, 14.1], [-18.0, 18.0], [-12.0, 18.0], [-19.35, 31.06], [-32.52, 42.37], [-32.75, 45.19], [-30.83, 46.88], [-28.3, 46.47], [-17.73, 37.54], [-11.2, 48.04], [-9.11, 49.0], [-6.96, 48.2], [-6.03, 46.41], [-6.3, 44.69], [-13.52, 32.93], [-5.17, 18.0], [18.0, 18.0], [18.0, 4.0], [39.0, 4.0], [39.0, 2.75], [45.32, 2.75], [47.25, 4.47], [49.87, 4.99], [52.58, 3.94], [54.28, 1.45], [54.45, -0.73], [53.72, -2.67], [52.28, -4.16], [50.23, -4.95], [47.47, -4.57], [45.32, -2.75], [39.0, -2.75], [39.0, -4.0], [18.0, -4.0], [18.0, -18.0], [-3.16, -18.0], [-7.76, -34.54], [-0.19, -46.96], [-0.27, -49.25], [-2.24, -50.9], [-3.98, -50.84], [-5.39, -49.82], [-13.91, -35.72], [-9.39, -18.0], [-18.0, -18.0], [-18.0, -16.58], [-32.97, -28.22], [-47.81, -44.05], [-49.32, -44.92], [-50.78, -44.9], [-52.26, -43.98], [-52.97, -42.39], [-52.69, -40.67], [-42.66, -29.78], [-55.58, -30.94]], "holes": [], "black": [[[-15.0, 0.0], [-15.0, 5.0], [-15.0, 10.0], [-15.0, 15.0], [-10.0, 15.0], [-5.0, 15.0], [0.0, 15.0], [5.0, 15.0], [10.0, 15.0], [15.0, 15.0], [15.0, 10.0], [15.0, 5.0], [15.0, 0.0], [15.0, -5.0], [15.0, -10.0], [15.0, -15.0], [10.0, -15.0], [5.0, -15.0], [0.0, -15.0], [-5.0, -15.0], [-10.0, -15.0], [-15.0, -15.0], [-15.0, -10.0], [-15.0, -5.0], [-15.0, 0.0]]], "blackHoles": [[[[0.0, 5.0], [-5.0, 5.0], [-10.0, 5.0], [-10.0, 0.0], [-10.0, -5.0], [-10.0, -10.0], [-5.0, -10.0], [-5.0, -5.0], [-5.0, 0.0], [0.0, 0.0], [5.0, 0.0], [5.0, -4.75], [5.25, -4.75], [5.25, -5.0], [10.0, -5.0], [10.0, 0.0], [10.0, 5.0], [5.0, 5.0], [0.0, 5.0]], [[0.0, -10.0], [5.0, -10.0], [5.0, -5.25], [4.75, -5.25], [4.75, -5.0], [0.0, -5.0], [0.0, -10.0]]]]}, "2": {"name": "Soma", "center": [75.0, 0.0], "outline": [[108.57, -5.4], [106.87, -11.85], [103.95, -17.84], [99.91, -23.14], [94.92, -27.56], [89.16, -30.91], [82.86, -33.08], [76.25, -33.98], [69.6, -33.57], [63.15, -31.87], [57.16, -28.95], [51.86, -24.91], [47.44, -19.92], [43.13, -11.85], [41.13, -2.97], [45.21, -2.97], [47.74, -4.91], [51.02, -5.0], [53.98, -2.68], [54.59, 1.14], [53.37, 3.51], [51.14, 4.96], [47.86, 4.96], [45.21, 2.97], [41.13, 2.97], [41.43, 5.4], [43.13, 11.85], [46.05, 17.84], [50.09, 23.14], [55.08, 27.56], [60.84, 30.91], [67.14, 33.08], [73.75, 33.98], [80.4, 33.57], [86.85, 31.87], [92.84, 28.95], [98.14, 24.91], [102.56, 19.92], [106.41, 13.01], [108.61, 5.11], [98.78, 7.79], [98.78, -7.79], [108.57, -5.4]], "holes": [], "black": [[[60.0, 0.0], [60.0, 5.0], [60.0, 10.0], [60.0, 15.0], [65.0, 15.0], [70.0, 15.0], [75.0, 15.0], [80.0, 15.0], [85.0, 15.0], [90.0, 15.0], [90.0, 10.0], [90.0, 5.0], [90.0, 0.0], [90.0, -5.0], [90.0, -10.0], [90.0, -15.0], [85.0, -15.0], [80.0, -15.0], [75.0, -15.0], [70.0, -15.0], [65.0, -15.0], [60.0, -15.0], [60.0, -10.0], [60.0, -5.0], [60.0, 0.0]]], "blackHoles": [[[[75.0, 5.0], [75.0, 0.0], [75.0, -4.75], [75.25, -4.75], [75.25, -5.0], [79.75, -5.0], [79.75, -4.75], [80.0, -4.75], [80.0, 0.0], [85.0, 0.0], [85.0, 5.0], [85.0, 10.0], [80.0, 10.0], [75.0, 10.0], [75.0, 5.0]], [[70.0, -5.0], [65.0, -5.0], [65.0, -10.0], [70.0, -10.0], [75.0, -10.0], [75.0, -5.25], [74.75, -5.25], [74.75, -5.0], [70.0, -5.0]], [[80.0, -5.25], [80.0, -10.0], [85.0, -10.0], [85.0, -5.0], [80.25, -5.0], [80.25, -5.25], [80.0, -5.25]]]]}, "3": {"name": "Axon", "center": [179.0, 0.0], "outline": [[110.0, 4.0], [111.0, 4.0], [111.88, 7.12], [114.0, 8.0], [129.59, 7.94], [131.49, 6.67], [132.0, 4.0], [136.0, 4.0], [136.51, 6.67], [138.41, 7.94], [154.29, 7.99], [156.49, 6.67], [157.0, 4.0], [161.0, 4.0], [161.0, 18.0], [197.0, 18.0], [197.0, 4.0], [201.0, 4.0], [201.51, 6.67], [203.71, 7.99], [219.59, 7.94], [221.49, 6.67], [222.0, 4.0], [226.0, 4.0], [226.51, 6.67], [228.41, 7.94], [244.0, 8.0], [246.32, 6.9], [247.0, 4.0], [250.0, 4.0], [250.0, 3.25], [255.0, 3.25], [255.0, 8.5], [259.5, 8.5], [259.5, -8.5], [255.0, -8.5], [255.0, -3.25], [250.0, -3.25], [250.0, -4.0], [247.0, -4.0], [246.32, -6.9], [244.0, -8.0], [228.41, -7.94], [226.51, -6.67], [226.0, -4.0], [222.0, -4.0], [221.49, -6.67], [219.59, -7.94], [203.71, -7.99], [201.51, -6.67], [201.0, -4.0], [197.0, -4.0], [197.0, -18.0], [161.0, -18.0], [161.0, -4.0], [157.0, -4.0], [156.49, -6.67], [154.29, -7.99], [138.41, -7.94], [136.51, -6.67], [136.0, -4.0], [132.0, -4.0], [131.49, -6.67], [129.29, -7.99], [113.41, -7.94], [111.51, -6.67], [111.0, -4.0], [99.0, -7.5], [99.0, 7.5], [110.0, 4.5], [110.0, 4.0]], "holes": [], "black": [[[164.0, 0.0], [164.0, 5.0], [164.0, 10.0], [164.0, 15.0], [169.0, 15.0], [174.0, 15.0], [179.0, 15.0], [184.0, 15.0], [189.0, 15.0], [194.0, 15.0], [194.0, 10.0], [194.0, 5.0], [194.0, 0.0], [194.0, -5.0], [194.0, -10.0], [194.0, -15.0], [189.0, -15.0], [184.0, -15.0], [179.0, -15.0], [174.0, -15.0], [169.0, -15.0], [164.0, -15.0], [164.0, -10.0], [164.0, -5.0], [164.0, 0.0]]], "blackHoles": [[[[174.25, 0.0], [174.25, -0.25], [174.0, -0.25], [174.0, -5.0], [174.0, -10.0], [179.0, -10.0], [184.0, -10.0], [184.0, -5.0], [179.0, -5.0], [179.0, 0.0], [174.25, 0.0]], [[173.75, 0.25], [174.0, 0.25], [174.0, 5.0], [174.0, 10.0], [169.0, 10.0], [169.0, 5.0], [169.0, 0.0], [173.75, 0.0], [173.75, 0.25]], [[189.0, 5.0], [189.0, 10.0], [184.0, 10.0], [184.0, 5.0], [184.0, 0.0], [189.0, 0.0], [189.0, 5.0]]]]}, "4": {"name": "Endknoepfchen", "center": [285.0, 0.0], "outline": [[316.47, -41.64], [315.12, -45.0], [312.19, -47.12], [308.73, -47.38], [305.52, -45.71], [304.12, -43.78], [303.53, -41.64], [303.74, -39.27], [304.7, -37.24], [291.71, -18.0], [267.0, -18.0], [267.0, -12.0], [249.5, -12.0], [249.5, -3.47], [254.78, -3.47], [254.78, -8.72], [259.72, -8.72], [259.72, 8.72], [254.78, 8.72], [254.78, 3.47], [249.5, 3.47], [249.5, 12.0], [267.0, 12.0], [267.0, 18.0], [291.71, 18.0], [302.08, 38.75], [300.57, 42.05], [301.12, 45.78], [303.13, 48.22], [306.2, 49.45], [309.04, 49.17], [311.48, 47.71], [313.06, 45.34], [313.47, 42.36], [312.81, 40.08], [311.25, 38.08], [309.04, 36.83], [306.55, 36.52], [297.3, 18.0], [303.0, 18.0], [303.0, 13.42], [319.99, 29.53], [319.5, 31.84], [319.83, 34.04], [320.98, 36.12], [322.66, 37.58], [326.0, 38.5], [329.34, 37.58], [331.81, 34.92], [332.48, 31.52], [331.81, 29.08], [330.12, 26.98], [326.95, 25.57], [323.53, 25.99], [304.71, 8.17], [303.0, 7.5], [303.0, 4.55], [324.6, 9.14], [326.52, 12.71], [330.2, 14.45], [332.73, 14.26], [335.0, 13.12], [336.66, 11.2], [337.45, 8.8], [337.31, 6.42], [336.4, 4.39], [334.87, 2.78], [332.73, 1.74], [328.81, 1.88], [325.69, 4.26], [303.0, -0.5], [303.0, -3.5], [319.06, -10.73], [323.8, -14.34], [326.84, -13.5], [329.78, -14.12], [331.82, -15.63], [333.17, -17.96], [333.34, -21.42], [331.71, -24.48], [328.73, -26.26], [325.11, -26.22], [322.88, -25.02], [321.34, -23.2], [320.55, -20.8], [320.73, -18.29], [316.69, -15.15], [303.0, -8.76], [303.0, -18.0], [297.72, -18.0], [308.94, -34.59], [312.34, -34.94], [315.12, -37.0], [316.22, -39.11], [316.47, -41.64]], "holes": [], "black": [[[270.0, 0.0], [270.0, 5.0], [270.0, 10.0], [270.0, 15.0], [275.0, 15.0], [280.0, 15.0], [285.0, 15.0], [290.0, 15.0], [295.0, 15.0], [300.0, 15.0], [300.0, 10.0], [300.0, 5.0], [300.0, 0.0], [300.0, -5.0], [300.0, -10.0], [300.0, -15.0], [295.0, -15.0], [290.0, -15.0], [285.0, -15.0], [280.0, -15.0], [275.0, -15.0], [270.0, -15.0], [270.0, -10.0], [270.0, -5.0], [270.0, 0.0]]], "blackHoles": [[[[280.0, 10.0], [280.0, 5.0], [280.0, 0.25], [280.25, 0.25], [280.25, 0.0], [285.0, 0.0], [285.0, 5.0], [285.0, 10.0], [280.0, 10.0]], [[280.0, -5.0], [280.0, -0.25], [279.75, -0.25], [279.75, 0.0], [275.0, 0.0], [275.0, -5.0], [275.0, -10.0], [280.0, -10.0], [285.0, -10.0], [290.0, -10.0], [290.0, -5.25], [289.75, -5.25], [289.75, -5.0], [285.0, -5.0], [280.0, -5.0]], [[290.0, 5.0], [295.0, 5.0], [295.0, 10.0], [290.0, 10.0], [290.0, 5.0]], [[290.25, -4.75], [290.25, -5.0], [295.0, -5.0], [295.0, 0.0], [290.0, 0.0], [290.0, -4.75], [290.25, -4.75]]]]}}, "nodesX": [109, 134, 159.5, 198.5, 224, 249], "dendrites": [[[-8, 17], [-17, 33], [-30, 44]], [[-17, 33], [-9, 46]], [[-17, 10], [-37, 22], [-55, 26]], [[-37, 22], [-47, 37]], [[-17, -1], [-42, -4], [-60, 4]], [[-42, -4], [-56, -15]], [[-17, -12], [-35, -26], [-50, -42]], [[-35, -26], [-55, -28]], [[-6, -17], [-11, -35], [-3, -48]]], "terminals": [[[303, 10], [318, 24], [326, 32]], [[303, 2], [322, 6], [331, 8]], [[303, -6], [318, -13], [327, -20]], [[294, -17], [305, -33], [310, -41]], [[294, 17], [303, 35], [307, 43]]]};
+const C = NeuroCore;
+const $ = id => document.getElementById(id);
+const PARTS = GEO.parts;
+
+// ---------- Signalwege (Modellkoordinaten, mm) ----------
+const D = GEO.dendrites, mains = [0, 2, 4, 6, 8];
+const same = (a, b) => Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
+const dendPaths = D.map((b, i) => {
+  let p = b.slice().reverse();
+  if (!mains.includes(i)) { const m = D[mains.find(k => D[k].some(q => same(q, b[0])))]; const j = m.findIndex(q => same(q, b[0])); p = p.concat(m.slice(0, j).reverse()); }
+  return p.concat([[15, 0], [41, 0], [75, 0]]);
+});
+const termPaths = GEO.terminals.map(t => [[249, 0], [285, 0]].concat(t));
+const NODES = GEO.nodesX;
+const plen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+function along(p, f) {
+  const L = plen(p) * Math.max(0, Math.min(1, f)); let s = 0;
+  for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (s + d >= L) { const u = (L - s) / (d || 1); return [p[i - 1][0] + u * (p[i][0] - p[i - 1][0]), p[i - 1][1] + u * (p[i][1] - p[i - 1][1])]; } s += d; }
+  return p[p.length - 1];
+}
+
+// ---------- Reiz-Zeitachse (ms, Zeitlupe) ----------
+let stim = null, source = 'neuron', frozen = null, selected = null, hitPolys = {}, hitDetails = [], lastPartState = {};
+let showDetails = false, schaubild = false;
+const T_D = 650, T_S = 250, AD = 650;
+const STIM_LEN = T_D + T_S + AD + 450 + 1400;
+const SEGS = [[111, 132], [136, 157], [162, 196], [201, 222], [226, 247]];
+const NODES_IN = [134, 159.5, 198.5, 224];
+const DETAILS = {
+  kern: { name: 'Zellkern', at: () => schaubild ? [75, 0] : [75, 25], lab: [62, 47], txt: 'Enthält die Erbinformation (DNA) und steuert die Zelle. Er liegt im Soma.' },
+  huegel: { name: 'Axonhügel', at: () => [105, 0], lab: [106, 26], txt: 'Übergang vom Soma zum Axon. Kommt hier genug Erregung an, entsteht ein Aktionspotenzial, das über das Axon weiterläuft.' },
+  myelin: { name: 'Myelinscheide', at: () => [146.5, 0], lab: [138, -24], txt: 'Isolierende Hülle aus Schwann-Zellen um das Axon. Sie verhindert, dass die Erregung unterwegs verloren geht, und macht die Weiterleitung schnell.' },
+  ranvier: { name: 'Ranvier-Schnürring', at: () => [224, 0], lab: [222, 24], txt: 'Kurze, nicht isolierte Lücke zwischen zwei Myelin-Abschnitten. Nur hier wird das Aktionspotenzial neu gebildet – es springt von Schnürring zu Schnürring (saltatorische Erregungsleitung).' }
+};
+
+// ---------- Zeichnen ----------
+// map: Modell -> Bildschirm (null, wenn das zugehörige Teil fehlt)
+function drawScene(ctx, map, scale, now, res) {
+  const P = p => map(p);
+  const glow = (p, r, col, a) => {
+    const q = P(p), R = r * scale; if (!q || !(R > 0) || a <= 0) return;
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], R);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.18, `rgba(${col},${a})`); g.addColorStop(.5, `rgba(${col},${a * .45})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], R, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  const line = (pts, w, col) => { const q = pts.map(P); if (q.some(x => !x)) return; ctx.beginPath(); q.forEach((x, i) => i ? ctx.lineTo(x[0], x[1]) : ctx.moveTo(x[0], x[1])); ctx.strokeStyle = col; ctx.lineWidth = w * scale; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(); };
+  const poly = (pts, fill, stroke, w) => { const q = pts.map(P); if (q.some(x => !x)) return; ctx.beginPath(); q.forEach((x, i) => i ? ctx.lineTo(x[0], x[1]) : ctx.moveTo(x[0], x[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); } };
+  const ell = (c, rx, ry, fill, stroke, w) => { const a = P([c[0] - rx, c[1]]), b = P([c[0] + rx, c[1]]), d = P([c[0], c[1] + ry]), m = P(c); if (!a || !b || !d) return; ctx.beginPath(); ctx.ellipse(m[0], m[1], Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(d[0] - m[0], d[1] - m[1]), Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); } };
+  const rr = (x0, x1, h) => { const pts = []; const r = h; for (let a = Math.PI / 2; a <= Math.PI * 1.5 + .01; a += Math.PI / 8) pts.push([x0 + r + Math.cos(a) * r, Math.sin(a) * h]); for (let a = -Math.PI / 2; a <= Math.PI / 2 + .01; a += Math.PI / 8) pts.push([x1 - r + Math.cos(a) * r, Math.sin(a) * h]); return pts; };
+
+  // Schaubild: komplett digitales Neuron über dem gedruckten
+  if (res.complete && schaubild) {
+    const V = 'rgba(178,140,255,.97)', VD = '#6a3fd1';
+    for (const id in res.partMap) { const m = res.partMap[id]; ctx.beginPath(); PARTS[id].outline.forEach((p, i) => { const q = m(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = 'rgba(14,28,64,.93)'; ctx.lineWidth = 3 * scale; ctx.strokeStyle = 'rgba(14,28,64,.93)'; ctx.lineJoin = 'round'; ctx.fill(); ctx.stroke(); }
+    GEO.dendrites.forEach((b, i) => line(b, i % 2 ? 3.2 : 4.6, V));
+    [[-8, 17], [-17, 10], [-17, -1], [-17, -12], [-6, -17]].forEach(b => line([b, [12, 0], [44, 0]], 5.5, V));
+    ell([75, 0], 34, 34, V, VD, 2);
+    poly([[100, 9], [113, 3.4], [113, -3.4], [100, -9]], V);
+    line([[110, 0], [249, 0]], 6, V);
+    SEGS.forEach(([a, b]) => poly(rr(a, b, 8), 'rgba(255,226,140,.97)', '#c9a227', 1.5));
+    line([[249, 0], [290, 0]], 6.5, V);
+    GEO.terminals.forEach(t => { line([[290, 0]].concat(t), 4.2, V); ell(t[t.length - 1], 6.5, 6.5, V, VD, 1.5); });
+    ell([75, 0], 12, 12, '#4b2391', null);
+    ell([79, 3], 3.5, 3.5, '#2b1060', null);
+  }
+  // Umrisse + Namen
+  for (const id of ['1', '2', '3', '4']) {
+    const st = res.partState[id]; if (!st) continue;
+    const m = res.partMap[id]; if (!m) continue;
+    const pp = pts => { ctx.beginPath(); pts.forEach((p, i) => { const q = m(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
+    const col = st === 'ok' ? '61,220,151' : st === 'bad' ? '255,107,61' : '255,210,63';
+    pp(PARTS[id].outline); ctx.lineJoin = 'round';
+    if (selected === id) { ctx.fillStyle = 'rgba(255,210,63,.28)'; ctx.fill(); }
+    if (!(res.complete && schaubild)) {
+      ctx.strokeStyle = `rgba(${col},.35)`; ctx.lineWidth = Math.max(6, 3.2 * scale); ctx.stroke();
+      ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(2, .8 * scale); ctx.stroke();
+    }
+    if (res.labels) {
+      const [cx, cy] = PARTS[id].center, off = id === '3' ? 24 : id === '2' ? 41 : 52;
+      tag(ctx, m([cx, cy - off]), C.NAMES[id], `rgb(${col})`, scale);
+    }
+  }
+  // Details: weitere Strukturen nur im Overlay
+  hitDetails = [];
+  if (res.labels && showDetails) {
+    const D = '127,214,255';
+    if (!schaubild) ell(DETAILS.kern.at(), 7, 7, 'rgba(75,35,145,.85)', `rgb(${D})`, 1.5);
+    poly([[100, 9], [113, 3.4], [113, -3.4], [100, -9]], null, `rgb(${D})`, 2);
+    { const q = rr(136, 157, 8); poly(q, 'rgba(255,226,140,.25)', `rgb(${D})`, 2); }
+    NODES_IN.forEach(x => ell([x, 0], 2.6, 5.5, null, `rgb(${D})`, 2));
+    for (const [k, d] of Object.entries(DETAILS)) {
+      const a = P(d.at()), l = P(d.lab); if (!a || !l) continue;
+      ctx.strokeStyle = `rgba(${D},.9)`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(l[0], l[1]); ctx.stroke();
+      const box = tag(ctx, l, d.name, `rgb(${D})`, scale, selected === k);
+      hitDetails.push({ k, box, a });
+    }
+  }
+  if (!res.complete || !stim) return;
+  const dt = now - stim.t;
+  const SIG = '255,110,40', DEP = '255,215,70';
+  const env = stim.src === 'env';
+  if (env && dt < T_D + T_S) { // Druckreiz von außen direkt auf das Soma
+    const tip = P([52, 26]), tail = P([30, 52]); if (tip && tail) {
+      const hl = Math.max(9, 3.4 * scale);
+      ctx.strokeStyle = `rgb(${DEP})`; ctx.fillStyle = `rgb(${DEP})`; ctx.lineWidth = Math.max(3, 1.6 * scale);
+      ctx.beginPath(); ctx.moveTo(tail[0], tail[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+      const an = Math.atan2(tip[1] - tail[1], tip[0] - tail[0]);
+      ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(tip[0] - hl * Math.cos(an - .5), tip[1] - hl * Math.sin(an - .5)); ctx.lineTo(tip[0] - hl * Math.cos(an + .5), tip[1] - hl * Math.sin(an + .5)); ctx.fill();
+      for (let j = 0; j < 3; j++) { const ph = ((dt / 600) + j / 3) % 1; ell([56, 22], 5 + ph * 18, 5 + ph * 18, null, `rgba(${DEP},${1 - ph})`, Math.max(2, scale)); }
+    }
+  }
+  // 1) Dendriten: Erregung wandert zum Soma
+  if (!env) dendPaths.forEach((p, i) => {
+    const f = (dt - (i % 4) * 50) / T_D; if (f < 0 || f > 1.05) return;
+    glow(along(p, f), 11, DEP, 1);
+  });
+  // 2) Soma
+  const s0 = env ? 0 : T_D * .55;
+  if (dt > s0 && dt < T_D + T_S + 260) {
+    const s = Math.min(1, (dt - s0) / (T_D + T_S - s0)), fade = dt > T_D + T_S ? 1 - (dt - T_D - T_S) / 260 : 1;
+    glow([75, 0], 30 + 16 * s, SIG, .75 * s * fade);
+  }
+  // 3) Axon: springt von Schnürring zu Schnürring
+  const t = dt - T_D - T_S;
+  if (t >= 0 && t < AD + 450) {
+    const n = NODES.length, step = AD / (n - 1);
+    NODES.forEach((x, k) => {
+      const tk = t - k * step; if (tk < 0 || tk > 450) return;
+      glow([x, 0], 20, SIG, 1 - tk / 450);
+      if (k > 0 && tk < 140) { const a = P([NODES[k - 1], 0]), b = P([x, 0]); if (a && b) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${SIG},${1 - tk / 140})`; ctx.lineWidth = Math.max(3, 1.8 * scale); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 10 * scale, b[0], b[1]); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    });
+  }
+  // 4) Endknöpfchen + Vesikel
+  const t4 = t - AD;
+  if (t4 >= 0) {
+    termPaths.forEach(p => {
+      const f = t4 / 450; if (f <= 1.05) glow(along(p, f), 13, SIG, 1);
+      const tv = t4 - 450; if (tv < 0 || tv > 1400) return;
+      const k = p[p.length - 1], prev = p[p.length - 2], ang = Math.atan2(k[1] - prev[1], k[0] - prev[0]);
+      glow(k, 14, SIG, 1 - tv / 1400);
+      for (let j = 0; j < 7; j++) {
+        const a = ang + (j - 3) * .32, r = 6 + tv / 1400 * 20;
+        glow([k[0] + Math.cos(a) * r, k[1] + Math.sin(a) * r], 4, '127,214,255', 1 - tv / 1400);
+      }
+    });
+  }
+}
+function tag(ctx, q, txt, col, scale, on) {
+  ctx.font = `700 ${Math.max(11, Math.min(14, 2.8 * scale))}px "Red Hat Text",system-ui`;
+  const w = ctx.measureText(txt).width + 14, h = Math.max(18, Math.min(23, 4.4 * scale));
+  ctx.fillStyle = on ? 'rgba(255,210,63,.95)' : 'rgba(10,22,51,.88)'; ctx.beginPath(); ctx.roundRect(q[0] - w / 2, q[1] - h / 2, w, h, 7); ctx.fill();
+  ctx.fillStyle = on ? '#1a1400' : col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, q[0], q[1] + 1);
+  return [q[0] - w / 2, q[1] - h / 2, w, h];
+}
+
+// ---------- Hero (Startseite) ----------
+let heroStim = 0;
+function hero(now) {
+  if ($('start').hidden) return;
+  const cv = $('hero'), dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const s = Math.min(w / 420, h / 112), ox = w / 2 - 137 * s, oy = h / 2;
+  const map = p => [ox + p[0] * s, oy - p[1] * s];
+  paintParts(ctx, map, null);
+  if (now - heroStim > STIM_LEN + 300) heroStim = now;
+  const saved = stim; stim = { t: heroStim, src: 'neuron' };
+  drawScene(ctx, map, s, now, { complete: true, partState: {}, partMap: {}, labels: false });
+  stim = saved;
+  requestAnimationFrame(hero);
+}
+
+// Teile flach zeichnen (Startseite + Demo-Szene)
+function paintParts(ctx, map, xf, shade) {
+  for (const id of ['1', '2', '3', '4']) {
+    const p = PARTS[id], m = xf ? q => map(xf(id, q)) : map;
+    const poly = (pts) => pts.forEach((q, i) => { const r = m(q); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); });
+    ctx.beginPath(); poly(p.outline); p.holes.forEach(hh => poly(hh));
+    ctx.fillStyle = shade || '#eef0f0'; ctx.fill('evenodd');
+    p.black.forEach((b, i) => { ctx.beginPath(); poly(b); p.blackHoles[i].forEach(hh => poly(hh)); ctx.fillStyle = shade || '#191919'; ctx.fill('evenodd'); });
+  }
+}
+
+// ---------- Kamera / Demo ----------
+let src = null, stream = null, demo = null, running = false;
+const det = new AR.Detector({ dictionaryName: 'ARUCO_4X4_1000', maxHammingDistance: 1 });
+const dc = document.createElement('canvas'), dctx = dc.getContext('2d', { willReadFrequently: true });
+const scene = document.createElement('canvas'); scene.width = 1280; scene.height = 720;
+const track = {}, lastPM = {}; let okFrames = 0, complete = false;
+
+function demoXf(id, q) {
+  const k = demo.k, [cx, cy] = PARTS[id].center, o = demo.off[id] || [0, 0, 0];
+  const dx = o[0] * k, dy = o[1] * k, a = o[2] * k * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const x = q[0] - cx, y = q[1] - cy; return [cx + ca * x - sa * y + dx, cy + sa * x + ca * y + dy];
+}
+const APART = { 1: [-28, 14, -12], 2: [0, -10, 0], 3: [16, 22, 8], 4: [38, -16, 14] };
+function setDemo(off, from) { demo.from = demo.k; demo.target = off ? 1 : 0; if (off) demo.off = off; demo.t0 = performance.now(); }
+function renderDemo(now) {
+  const f = Math.min(1, (now - demo.t0) / 1600), e = f < .5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+  demo.k = demo.from + (demo.target - demo.from) * e;
+  const g = scene.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 1280, 720); grd.addColorStop(0, '#8a6a4a'); grd.addColorStop(1, '#6e5238');
+  g.fillStyle = grd; g.fillRect(0, 0, 1280, 720);
+  const s = 2.9 + .08 * Math.sin(now / 2300), rot = .06 * Math.sin(now / 3100), sk = .12;
+  const map = p => { const x = p[0] - 137, y = -p[1]; const xr = Math.cos(rot) * x - Math.sin(rot) * y, yr = Math.sin(rot) * x + Math.cos(rot) * y; return [640 + s * (xr + sk * yr), 380 + s * .78 * yr]; };
+  g.save(); g.translate(9, 12); paintParts(g, map, demoXf, 'rgba(40,24,10,.35)'); g.restore();
+  paintParts(g, map, demoXf);
+}
+
+function showMsg(t, cls) { const m = $('msg'); if (m.textContent !== t) m.textContent = t; m.className = cls || ''; }
+
+function loop(now) {
+  if (!running) return;
+  if (demo && !frozen) renderDemo(now);
+  const img = frozen ? frozen.cv : src;
+  const W = img.videoWidth || img.width, H = img.videoHeight || img.height;
+  const view = $('view'), dpr = Math.min(2, devicePixelRatio || 1), vw = view.clientWidth, vh = view.clientHeight;
+  if (view.width !== Math.round(vw * dpr) || view.height !== Math.round(vh * dpr)) { view.width = Math.round(vw * dpr); view.height = Math.round(vh * dpr); }
+  const ctx = view.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!W || !H) { requestAnimationFrame(loop); return; }
+  // Bild "cover" einpassen
+  const sc = demo ? Math.min(vw / W, vh / H) * 1.08 : Math.max(vw / W, vh / H), ox = (vw - W * sc) / 2, oy = (vh - H * sc) / 2;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
+  ctx.drawImage(img, ox, oy, W * sc, H * sc);
+  // Erkennung auf verkleinertem Bild
+  const dw = 640, dh = Math.round(640 * H / W); if (dc.width !== dw) { dc.width = dw; dc.height = dh; }
+  let found = [];
+  if (!frozen) { dctx.drawImage(src, 0, 0, dw, dh); try { found = det.detect(dctx.getImageData(0, 0, dw, dh)); } catch (e) { } }
+  const tnow = frozen ? frozen.t : now;
+  const k = W / dw;
+  for (const m of found) {
+    if (m.id < 1 || m.id > 4) continue;
+    const c = m.corners.map(p => [p.x * k, p.y * k]); // in Bildpixeln
+    const t = track[m.id];
+    track[m.id] = { t: now, c: t && now - t.t < 300 ? t.c.map((p, i) => [p[0] * .45 + c[i][0] * .55, p[1] * .45 + c[i][1] * .55]) : c };
+  }
+  const map = new Map();
+  for (const id of [1, 2, 3, 4]) if (track[id] && tnow - track[id].t < 450) map.set(id, track[id].c.map(p => [ox + p[0] * sc, oy + p[1] * sc]));
+  const res = C.analyze(map);
+  if (!frozen) okFrames = res.complete ? Math.min(okFrames + 1, 30) : Math.max(okFrames - 1, 0);
+  if (!complete && okFrames >= 4) complete = true;
+  if (complete && okFrames === 0) complete = false;
+  // Zustände je Teil
+  const partState = {}, partMap = {};
+  const bad = new Set(res.pairs.filter(p => ['flipped', 'side', 'angle', 'loose'].includes(p.state)).map(p => p.part));
+  for (const id of [1, 2, 3, 4]) {
+    if (!map.has(id)) continue;
+    const okId = id === 2 ? res.pairs.filter(p => p.ref === 2).every(p => p.ok) : res.pairs.find(p => p.part === id).ok;
+    partState[id] = complete ? 'ok' : bad.has(id) ? 'bad' : okId ? 'ok' : 'seen';
+    const Hp = res.partH[id]; if (Hp) partMap[id] = p => C.apply(Hp, p);
+  }
+  // jede Stelle des Modells über den Marker des Teils abbilden, zu dem sie gehört (keine Fehler-Aufsummierung)
+  const owner = x => x < 41 ? 1 : x < 109 ? 2 : x < 249 ? 3 : 4;
+  for (const id in partMap) lastPM[id] = { m: partMap[id], t: tnow };
+  const pm = p => { const o = lastPM[owner(p[0])]; return o && tnow - o.t < 600 ? o.m(p) : null; };
+  let scale = 1;
+  { const id = [2, 3, 1, 4].find(i => partMap[i]); if (id) { const c = PARTS[id].center, a = partMap[id](c), b = partMap[id]([c[0] + 30, c[1]]); scale = Math.hypot(b[0] - a[0], b[1] - a[1]) / 30; } }
+  drawScene(ctx, pm, scale, now, { complete, partState, partMap, labels: true });
+  hitPolys = {}; for (const id in partMap) hitPolys[id] = PARTS[id].outline.map(partMap[id]);
+  lastPartState = partState;
+  if (sheetKind === 'help') fillHelpStatus();
+  // UI
+  $('stimBtn').disabled = !complete;
+  { const dt = stim ? now - stim.t : 1e9;
+    $('hintTxt').textContent = !complete ? 'Erst das Neuron zusammenbauen – dann lässt es sich reizen.'
+      : dt < T_D + T_S ? (stim.src === 'env' ? 'Druckreiz: Die Erregung entsteht direkt am Soma.' : 'Ein anderes Neuron erregt die Dendriten – die Erregung läuft zum Soma.')
+      : dt < T_D + T_S + AD ? 'Aktionspotenzial: Es springt von Schnürring zu Schnürring.'
+      : dt < STIM_LEN ? 'Endknöpfchen: Vesikel schütten Neurotransmitter aus.'
+      : 'Neuron komplett! Tippe auf „Reiz“ – oder auf ein Teil für eine Erklärung.'; }
+  const n = map.size, err = res.pairs.find(p => p.msg);
+  if (complete) showMsg('Neuron vollständig ✓', 'good');
+  else if (err) showMsg(err.msg, 'bad');
+  else if (!n) showMsg('Suche Marker … Kamera auf das Modell richten.');
+  else { const miss = [1, 2, 3, 4].filter(i => !map.has(i)).map(i => C.NAMES[i]); showMsg(`${n} von 4 Teilen erkannt` + (miss.length ? ` – fehlt: ${miss.join(', ')}` : '')); }
+  requestAnimationFrame(loop);
+}
+
+function open(isDemo) {
+  $('start').hidden = true; $('app').hidden = false; closeSheet(); setFreeze(false);
+  okFrames = 0; complete = false; stim = null; for (const k in track) delete track[k]; for (const k in lastPM) delete lastPM[k];
+  $('optBtn').hidden = !(isDemo || (document.fullscreenEnabled && document.documentElement.requestFullscreen));
+  running = true; requestAnimationFrame(loop);
+}
+$('demoBtn').onclick = () => {
+  demo = { k: 1, from: 1, target: 1, off: APART, t0: 0 }; src = scene; open(true);
+  setTimeout(() => setDemo(null), 900);
+};
+const FLIP = { 3: [0, 0, 180] };
+let perms = null;
+const camErr = (t, showPerm) => { $('camErrTxt').textContent = t; $('camErr').hidden = false; $('permBtn').hidden = !showPerm; };
+const resetCamBtn = () => { $('camBtn').disabled = false; $('camBtn').textContent = 'Kamera starten'; };
+const NO_CAM = 'Die Kamera lässt sich hier nicht starten. Öffne die Seite direkt in Safari oder Chrome (nicht in einer anderen App) und erlaube den Kamerazugriff. Die Demo funktioniert überall.';
+$('camBtn').onclick = async () => {
+  $('camErr').hidden = true; $('camBtn').disabled = true; $('camBtn').textContent = 'Kamera startet …';
+  const slow = setTimeout(() => camErr('Warte auf die Kamera-Erlaubnis … Falls oben eine Frage erscheint, bitte „Erlauben“ tippen.'), 4000);
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw { name: 'Unavailable' };
+    const st = perms ? await perms.state('camera') : null;
+    if (st === 'unavailable') throw { name: 'Unavailable' };
+    if (st === 'denied') throw { name: 'Denied' };
+    if (st === 'prompt') { // erst Freigabe holen – danach lädt die Seite neu
+      const r = await perms.request(['camera']);
+      if (r.camera !== 'granted') throw { name: r.camera === 'unavailable' ? 'Unavailable' : 'Denied' };
+    }
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
+    clearTimeout(slow); $('camErr').hidden = true; resetCamBtn();
+    src = v; demo = null; open(false);
+  } catch (e) {
+    clearTimeout(slow); resetCamBtn();
+    const n = e && e.name;
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') camErr('Keine passende Kamera gefunden. Probier die Demo.');
+    else if (n === 'Denied') camErr('Die Kamera wurde für diese Seite abgelehnt. Du kannst das in den Berechtigungen wieder einschalten.', !!perms);
+    else if (n === 'NotReadableError') camErr('Die Kamera wird gerade von einer anderen App benutzt. Schließ die App und probier es nochmal.');
+    else camErr(NO_CAM);
+  }
+};
+$('permBtn').onclick = async () => { try { await perms.manage(); } catch (e) { camErr('Öffne oben das Menü der Seite und schalte unter „Berechtigungen“ die Kamera ein.'); } };
+(async () => {
+  try { perms = await window.claude?.use?.('permissions'); } catch (e) { perms = null; }
+  if (!perms) return;
+  const st = await perms.state('camera');
+  if (st === 'unavailable') { $('camNote').textContent = 'In dieser App ist die Kamera gesperrt – öffne die Seite im Browser oder nutz die Demo.'; camErr(NO_CAM); }
+  else if (st === 'denied') camErr('Die Kamera wurde für diese Seite abgelehnt. Du kannst das in den Berechtigungen wieder einschalten.', true);
+})();
+$('back').onclick = () => {
+  running = false; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $('app').hidden = true; $('start').hidden = false; requestAnimationFrame(hero);
+};
+$('stimBtn').onclick = () => { stim = { t: performance.now(), src: source }; };
+const setSrc = v => { source = v; $('srcN').setAttribute('aria-pressed', v === 'neuron'); $('srcE').setAttribute('aria-pressed', v === 'env'); };
+$('srcN').onclick = () => setSrc('neuron'); $('srcE').onclick = () => setSrc('env');
+const tog = (id, v) => $(id).setAttribute('aria-pressed', v);
+$('detBtn').onclick = () => { showDetails = !showDetails; tog('detBtn', showDetails); };
+$('schauBtn').onclick = () => { schaubild = !schaubild; tog('schauBtn', schaubild); };
+// ---------- Standbild ----------
+function setFreeze(on) {
+  if (on && src) {
+    const W = src.videoWidth || src.width, H = src.videoHeight || src.height; if (!W) return;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(src, 0, 0);
+    frozen = { cv, t: performance.now() };
+  } else frozen = null;
+  $('freeze').setAttribute('aria-pressed', !!frozen); $('freeze').textContent = frozen ? 'Weiter' : 'Standbild'; $('frz').hidden = !frozen;
+}
+$('freeze').onclick = () => setFreeze(!frozen);
+
+// ---------- Popups ----------
+const DEFS = {
+  1: ['Dendriten', 'Verzweigte Fortsätze. Sie nehmen an Synapsen Signale anderer Neuronen auf und leiten die Erregung zum Soma.'],
+  2: ['Soma (Zellkörper)', 'Enthält den Zellkern. Hier laufen alle eingehenden Erregungen zusammen und werden verrechnet.'],
+  3: ['Axon', 'Langer Fortsatz, der das Aktionspotenzial schnell zu den Endknöpfchen weiterleitet.'],
+  4: ['Endknöpfchen', 'Enden des Axons. Kommt ein Aktionspotenzial an, schütten Vesikel Neurotransmitter aus – das Signal geht an die nächste Zelle.']
+};
+let sheetKind = null;
+function showSheet(kind, title, html) { sheetKind = kind; document.querySelector('#sheet .card').classList.toggle('small', kind === 'def'); $('shT').textContent = title; $('shB').innerHTML = html; $('sheet').hidden = false; $('shX').focus(); }
+function closeSheet() { sheetKind = null; selected = null; $('sheet').hidden = true; }
+$('shX').onclick = closeSheet;
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetKind) closeSheet(); });
+const ST_TXT = { ok: 'richtig verbunden', seen: 'erkannt', bad: 'sitzt falsch', '': 'nicht im Bild' };
+function fillHelpStatus() {
+  const ul = $('helpStatus'); if (!ul) return;
+  ul.innerHTML = [1, 2, 3, 4].map(id => { const st = lastPartState[id] || ''; return `<li><span class="dot ${st}"></span><b>${C.NAMES[id]}</b> – ${ST_TXT[st]}</li>`; }).join('');
+}
+$('helpBtn').onclick = () => {
+  showSheet('help', 'Hilfe', `<h3>Bauteile im Bild</h3><ul id="helpStatus"></ul>
+  <p>Grün = richtig verbunden, Gelb = erkannt, Rot = sitzt falsch, Grau = nicht im Bild.</p>
+  <h3>So geht’s</h3>
+  <p>Alle vier Teile zusammenstecken und die Marker ins Bild bringen. Dann <b>Reiz</b> antippen – vorher wählen: <b>Anderes Neuron</b> (über die Dendriten) oder <b>Druckreiz</b> (direkt am Soma).</p>
+  <p>Teil im Bild antippen = kurze Erklärung. <b>Details</b> zeigt Zellkern, Axonhügel, Myelinscheide und Schnürringe. <b>Schaubild</b> legt ein digitales Neuron über dein Modell. <b>Standbild</b> hält das Bild an.</p>`);
+  fillHelpStatus();
+};
+$('optBtn').onclick = () => {
+  const fs = document.fullscreenEnabled && document.documentElement.requestFullscreen;
+  showSheet('opt', 'Mehr', `${fs ? '<h3>Anzeige</h3><div class="acts"><button id="fsBtn">Vollbild</button></div>' : ''}
+  ${demo ? '<h3>Demo</h3><div class="acts"><button id="dAsm">Zusammenstecken</button><button id="dFlip">Axon verdrehen</button><button id="dApart">Auseinander</button></div>' : ''}`);
+  if (fs) $('fsBtn').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); closeSheet(); } catch (e) { $('fsBtn').textContent = 'Vollbild geht hier nicht'; $('fsBtn').disabled = true; } };
+  if (demo) { $('dAsm').onclick = () => { setFreeze(false); setDemo(null); closeSheet(); }; $('dFlip').onclick = () => { setFreeze(false); demo.from = 0; demo.k = 0; demo.off = FLIP; demo.target = 1; demo.t0 = performance.now() - 1600; closeSheet(); }; $('dApart').onclick = () => { setFreeze(false); demo.off = APART; setDemo(APART); closeSheet(); }; }
+};
+// Antippen im Bild
+function inPoly(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
+function nearPoly(pt, poly, tol) { for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, ay] = poly[j], [bx, by] = poly[i], dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; const u = Math.max(0, Math.min(1, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / l)); if (Math.hypot(pt[0] - ax - u * dx, pt[1] - ay - u * dy) < tol) return true; } return false; }
+$('view').addEventListener('click', e => {
+  const r = $('view').getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top];
+  const dh = hitDetails.find(h => (pt[0] >= h.box[0] - 6 && pt[0] <= h.box[0] + h.box[2] + 6 && pt[1] >= h.box[1] - 6 && pt[1] <= h.box[1] + h.box[3] + 6) || Math.hypot(pt[0] - h.a[0], pt[1] - h.a[1]) < 14);
+  if (dh) { selected = dh.k; showSheet('def', DETAILS[dh.k].name, `<p class="def">${DETAILS[dh.k].txt}</p>`); selected = dh.k; return; }
+  let hit = Object.keys(hitPolys).find(id => inPoly(pt, hitPolys[id]));
+  if (!hit) hit = Object.keys(hitPolys).find(id => nearPoly(pt, hitPolys[id], 14));
+  if (!hit) return;
+  selected = hit; const [t, d] = DEFS[hit];
+  showSheet('def', t, `<p class="def">${d}</p>`);
+  selected = hit;
+});
+requestAnimationFrame(hero);
+}
+</script>
+</body></html>
