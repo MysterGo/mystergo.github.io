@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Erlaubt Abrufe nur dort, wo Bibliothek und Handmodell liegen. Sperrt damit auch die Nutzungsstatistik, die MediaPipe sonst an Google schickt. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://cdn.jsdelivr.net https://storage.googleapis.com">
+<title>Jamera</title>
+<meta name="description" content="Drums und Synth mit den Händen vor der Kamera spielen.">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; background: #14171c; color: #f2f4f7; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #buehne { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { max-width: 100%; max-height: 100%; display: block; }
+  canvas.bearbeiten { touch-action: none; }
+  button, select { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid #4a5361; background: #232932; color: inherit; padding: 8px 12px; max-width: 100%; }
+  button { cursor: pointer; }
+  button[aria-pressed=true] { background: #ffd23f; border-color: #ffd23f; color: #14171c; font-weight: 700; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  input[type=range] { width: 130px; accent-color: #ffd23f; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: #ffd23f; }
+  #start { position: fixed; inset: 0; z-index: 2; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 20px; padding: 24px; text-align: center; background: #14171c; }
+  h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); line-height: 1.1; }
+  p { margin: 0; max-width: 48ch; color: #c3cad4; }
+  #wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(720px, 100%); }
+  #wahl button { padding: 26px 16px; border-width: 2px; text-align: center; }
+  #wahl button:hover { border-color: #ffd23f; }
+  #wahl button:disabled { opacity: .5; cursor: wait; }
+  #wahl b { display: block; font-size: 24px; }
+  #wahl span { color: #c3cad4; font-size: 15px; }
+  @media (max-width: 600px) { #wahl { grid-template-columns: 1fr; } #wahl button { padding: 16px; } }
+  #meldung { min-height: 1.4em; color: #ffd23f; }
+  #meldung.fehler { color: #ffb4a8; }
+  .zeile { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; background: #1b2027; }
+  .zeile + .zeile { border-top: 1px solid #323945; }
+  .zeile label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .gruppe { display: flex; gap: 6px; }
+  #status { color: #c3cad4; }
+  .rechts { margin-left: auto; }
+  #haupt { position: sticky; top: 0; z-index: 1; }
+  @media (max-width: 600px) {
+    .zeile { gap: 4px 10px; padding: 6px 10px; } #unten { font-size: 14px; } #unten label { gap: 6px; }
+    #unten button, #unten select { padding: 6px 9px; } #regler input[type=range] { width: 72px; } .gruppe { gap: 4px; }
+  }
+  #unten { padding-bottom: env(safe-area-inset-bottom); background: #1b2027; max-height: 45dvh; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="buehne"><canvas id="bild" width="1280" height="720"></canvas></div>
+
+<div id="unten" hidden>
+  <div class="zeile" id="haupt">
+    <div class="gruppe" id="modus" role="group" aria-label="Spielart">
+      <button data-was="drums">Drums</button><button data-was="melodie">Melodie</button><button data-was="beides">Beides</button>
+    </div>
+    <div class="gruppe rechts">
+      <button id="einstKnopf" aria-pressed="false">Kamera</button>
+      <button id="bearbKnopf" aria-pressed="false">Bearbeiten</button>
+    </div>
+  </div>
+  <div class="zeile" id="regler">
+    <div class="gruppe tonal" id="synthArt" role="group" aria-label="Synth spielt">
+      <button data-synth="ton">Einzeltöne</button><button data-synth="akkord">Akkorde</button>
+    </div>
+    <label>Felder <select id="anzahl"><option>4</option><option>6</option><option>8</option></select></label>
+    <label class="tonal">Tonart <select id="grundton"></select></label>
+    <label class="tonal">Tonleiter <select id="leiter"></select></label>
+    <label>Empfindlichkeit <input type="range" id="empf" min="0" max="100"></label>
+    <label>Lautstärke <input type="range" id="laut" min="0" max="100"></label>
+  </div>
+  <div class="zeile" id="editor" hidden>
+    <span id="hinweis">Tippe ein Feld an. Ziehen verschiebt, die Ecke unten rechts ändert die Größe.</span>
+    <label class="feldwahl">Klang <select id="feldKlang"></select></label>
+    <label class="feldwahl">Auslösen <select id="feldArt"><option value="mitte">Mitte berühren</option><option value="finger">Finger schließen</option></select></label>
+    <button id="feldWeg" class="feldwahl">Feld löschen</button>
+    <button id="feldNeu">Feld hinzufügen</button>
+    <button id="zurueck">Aufbau zurücksetzen</button>
+  </div>
+  <div class="zeile" id="einstellungen" hidden>
+    <label>Kamera <select id="kameras"></select></label>
+    <label><input type="checkbox" id="skelett"> Handskelett</label>
+    <span id="status">Keine Hand</span>
+    <span id="werte"></span>
+  </div>
+</div>
+
+<div id="start">
+  <h1>Jamera</h1>
+  <p>Spiel Musik mit den Händen in der Luft. Was willst du spielen?</p>
+  <div id="wahl">
+    <button data-was="drums"><b>Drums</b><span>In die Feldmitte schlagen</span></button>
+    <button data-was="melodie"><b>Melodie</b><span>Daumen und Zeigefinger schließen</span></button>
+    <button data-was="beides"><b>Beides</b><span>Unten Drums, oben Synth</span></button>
+  </div>
+  <p id="meldung" class="fehler" role="status">Diese Vorschau kann Jamera nicht ausführen. Öffne die Seite über ihre Internetadresse in Safari oder Chrome.</p>
+  <p>Du spielst mit den Händen vor der Kamera. Das Kamerabild bleibt auf deinem Gerät.</p>
+</div>
+<video id="video" playsinline muted style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+
+<script type="module">
+// ======================================================================
+// Ablauf je Kamerabild:  Kamera -> Hände -> Auslöser -> ausgabe() -> Klang
+// Jeder Schlag geht als kleine Nachricht durch ausgabe(). Dort können
+// später Looper und MIDI andocken, ohne dass der Rest sich ändert.
+// ======================================================================
+const BIBLIOTHEK = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
+const MODELL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const DAUMEN = 4, ZEIGE = 8;     // Nummern der Fingerspitzen im MediaPipe-Handmodell
+const KNOCHEN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+                 [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+const $ = id => document.getElementById(id);
+const alle = auswahl => [...document.querySelectorAll(auswahl)];
+const video = $('video'), bild = $('bild'), ctx = bild.getContext('2d');
+const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---------- Töne ----------
+const TOENE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'];
+const DUR = [0, 2, 4, 5, 7, 9, 11], MOLL = [0, 2, 3, 5, 7, 8, 10];
+const LEITERN = {   // stufen für Einzeltöne, basis für die Akkorde
+  'durpenta':  { name: 'Dur-Pentatonik',  stufen: [0, 2, 4, 7, 9],     basis: DUR },
+  'mollpenta': { name: 'Moll-Pentatonik', stufen: [0, 3, 5, 7, 10],    basis: MOLL },
+  'dur':       { name: 'Dur',             stufen: DUR,                 basis: DUR },
+  'moll':      { name: 'Moll',            stufen: MOLL,                basis: MOLL },
+  'blues':     { name: 'Blues',           stufen: [0, 3, 5, 6, 7, 10], basis: MOLL }
+};
+const DRUMNAMEN = { kick: 'Kick', snare: 'Snare', hihat: 'Hi-Hat', offen: 'Open Hat', clap: 'Clap', tomtief: 'Tom tief', tomhoch: 'Tom hoch', crash: 'Crash' };
+const inLeiter = (stufen, n) => stufen[n % stufen.length] + 12 * Math.floor(n / stufen.length);
+// Ein Klang ist ein kurzer Text: "drum:kick", "ton:3" (4. Ton der Leiter) oder "akkord:0" (1. Stufe).
+function loeseAuf(klang) {
+  const [art, wert] = klang.split(':'), leiter = LEITERN[stand.leiter], n = Number(wert);
+  if (art === 'drum') return { art, drum: wert, name: DRUMNAMEN[wert] };
+  if (art === 'ton') {
+    const note = 60 + stand.grundton + inLeiter(leiter.stufen, n);
+    return { art, noten: [note], name: TOENE[note % 12] };
+  }
+  const [a, b, c] = [0, 2, 4].map(i => inLeiter(leiter.basis, n + i));
+  const oktave = n >= 7 ? 12 : 0;                            // 8. Akkord: der erste eine Oktave höher
+  const g = 48 + stand.grundton, moll = b - a === 3, vermindert = c - a === 6;
+  const rein = v => 55 + oktave + ((g + v - 55) % 12 + 12) % 12;      // Akkordtöne eng um c' legen
+  return { art, noten: [36 + oktave + (g + a) % 12, ...[a, b, c].map(rein)], name: TOENE[(g + a) % 12] + (vermindert ? 'dim' : moll ? 'm' : '') };
+}
+
+// ---------- Aufbau und Speichern ----------
+const SPEICHER = 'jamera-v1';
+let stand = { was: 'drums', anzahl: 4, synth: 'ton', grundton: 0, leiter: 'durpenta', empf: 40, laut: 70, aufbau: {} };
+try {
+  const alt = JSON.parse(localStorage.getItem(SPEICHER));
+  if (alt && typeof alt === 'object') stand = { ...stand, ...alt };
+  if (!LEITERN[stand.leiter]) stand.leiter = 'durpenta';
+} catch {}
+const speichere = () => {
+  stand.aufbau[aufbauName()] = felder.map(({ x, y, b, h, klang, art }) => ({ x, y, b, h, klang, art }));
+  try { localStorage.setItem(SPEICHER, JSON.stringify(stand)); } catch {}
+};
+
+let felder = [], hochkant = false, gewaehlt = null, bearbeiten = false;
+const anzahl = () => hochkant ? Math.min(6, stand.anzahl) : stand.anzahl;   // hochkant wären 8 zu eng
+const aufbauName = () => `${stand.was}-${anzahl()}-${hochkant ? 'hoch' : 'quer'}`;
+
+// Plätze einer Seite von unten nach oben. Die andere Seite ist gespiegelt.
+function plaetze(n) {
+  if (hochkant) return (n === 4 ? [0.47, 0.17] : [0.61, 0.36, 0.11]).map(y => ({ x: 0.03, y, b: 0.31, h: n === 4 ? 0.21 : 0.19 }));
+  if (n === 4) return [0.50, 0.08].map(y => ({ x: 0.07, y, b: 0.22, h: 0.30 }));
+  if (n === 6) return [0.66, 0.35, 0.04].map(y => ({ x: 0.05, y, b: 0.20, h: 0.27 }));
+  return [{ x: 0.02, y: 0.66 }, { x: 0.02, y: 0.35 }, { x: 0.04, y: 0.04 }, { x: 0.23, y: 0.04 }].map(p => ({ ...p, b: 0.17, h: 0.27 }));
+}
+// Klänge zeilenweise von unten nach oben, je Zeile links und rechts. Kick und Snare liegen immer in einer Zeile.
+const DRUMSATZ = ['kick', 'snare', 'hihat', 'clap', 'tomtief', 'crash', 'offen', 'tomhoch'];
+// Welche Töne oder Akkorde n Synth-Felder bekommen
+function synthKlaenge(n, art = stand.synth, leiter = stand.leiter) {
+  if (art === 'ton') return Array.from({ length: n }, (_, i) => `ton:${i}`);
+  const moll = LEITERN[leiter].basis === MOLL;
+  const stufen = { 2: [0, 4], 4: [0, 3, 4, 5], 6: moll ? [0, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5] }[n];
+  return Array.from({ length: n }, (_, i) => `akkord:${stufen ? stufen[i] : i % 8}`);
+}
+function vorlage() {
+  const n = anzahl(), links = plaetze(n), rechts = links.map(p => ({ ...p, x: 1 - p.x - p.b }));
+  const drum = name => ({ klang: `drum:${name}`, art: 'mitte' }), synth = klang => ({ klang, art: 'finger' });
+  if (stand.was === 'melodie')      // aufsteigend: links von unten nach oben, dann rechts
+    return [...links, ...rechts].map((p, i) => ({ ...p, ...synth(synthKlaenge(n)[i]) }));
+  const zeilenweise = links.flatMap((p, i) => [p, rechts[i]]);
+  if (stand.was === 'drums') return zeilenweise.map((p, i) => ({ ...p, ...drum(DRUMSATZ[i]) }));
+  const d = n === 8 ? 4 : 2, oben = zeilenweise.slice(d);
+  if (n === 8) oben.sort((a, b) => a.x - b.x);              // obere Reihe von links nach rechts
+  return [...zeilenweise.slice(0, d).map((p, i) => ({ ...p, ...drum(DRUMSATZ[i]) })),
+          ...oben.map((p, i) => ({ ...p, ...synth(synthKlaenge(n - d)[i]) }))];
+}
+const synthFelder = () => felder.filter(f => f.info.art !== 'drum');
+function setzeSynth() {             // gibt allen Synth-Feldern neue Töne oder Akkorde, die Plätze bleiben
+  const liste = synthFelder(), neu = synthKlaenge(liste.length);
+  liste.forEach((f, i) => { f.klang = neu[i]; f.info = loeseAuf(f.klang); });
+}
+function ladeAufbau(frisch = false) {
+  allesAus();
+  const gemerkt = !frisch && stand.aufbau[aufbauName()];
+  felder = (Array.isArray(gemerkt) ? gemerkt : vorlage()).map(mitZustand);
+  if (synthFelder().length && !synthFelder().some(f => f.info.art === stand.synth)) setzeSynth();
+  gewaehlt = null;
+  zeigeBedienung();
+}
+const mitZustand = f => ({ ...f, aktiv: false, nah: false, seit: -Infinity, zuletztDrin: -Infinity, haende: 0, stimme: null, info: loeseAuf(f.klang) });
+
+// ---------- Klang ----------
+let ton = null;
+const lautstaerke = () => (stand.laut / 100) ** 2;
+function baueTon(ac, laut) {
+  const summe = ac.createGain(); summe.gain.value = laut; summe.connect(ac.destination);
+  const synth = ac.createDynamicsCompressor();
+  synth.threshold.value = -12; synth.ratio.value = 12; synth.attack.value = 0.003;
+  const drums = ac.createDynamicsCompressor();      // eigener Limiter, damit Synth und Drums sich nicht wegdrücken
+  drums.threshold.value = -6; drums.knee.value = 2; drums.ratio.value = 20; drums.attack.value = 0.001; drums.release.value = 0.08;
+  synth.connect(summe); drums.connect(summe);
+  const rauschen = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = rauschen.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return { ac, summe, synth, drums, rauschen };
+}
+// Startet Töne und gibt eine Funktion zurück, die sie ausklingen lässt.
+function spieleSynth(ton, noten, staerke) {
+  const { ac } = ton, t = ac.currentTime, einzeln = noten.length === 1;
+  const huelle = ac.createGain(), filter = ac.createBiquadFilter(), quellen = [];
+  filter.type = 'lowpass'; filter.Q.value = 1;
+  filter.frequency.setValueAtTime(1800 + 2600 * staerke, t);
+  filter.frequency.setTargetAtTime(1400, t + 0.02, 0.25);
+  huelle.gain.setValueAtTime(0, t);
+  huelle.gain.linearRampToValueAtTime(staerke, t + 0.008);
+  huelle.gain.setTargetAtTime(0.7 * staerke, t + 0.008, 0.3);
+  filter.connect(huelle).connect(ton.synth);
+  noten.forEach((n, i) => {
+    const bass = !einzeln && i === 0;
+    for (const verstimmung of bass ? [0] : [-6, 6]) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = bass ? 'triangle' : 'sawtooth';
+      o.frequency.value = 440 * 2 ** ((n - 69) / 12); o.detune.value = verstimmung;
+      g.gain.value = bass ? 0.27 : einzeln ? 0.28 : 0.075;
+      o.connect(g).connect(filter); o.start(t); quellen.push(o);
+    }
+  });
+  return () => {
+    const e = ac.currentTime, g = huelle.gain;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(e);
+    else { const v = g.value; g.cancelScheduledValues(e); g.setValueAtTime(v, e); }
+    g.setTargetAtTime(0, e, 0.1);
+    quellen.forEach(o => o.stop(e + 0.9));
+    quellen[0].onended = () => huelle.disconnect();
+  };
+}
+function schlag(ton, pegel, dauer, t) {
+  const g = ton.ac.createGain();
+  g.gain.setValueAtTime(pegel, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dauer);
+  g.connect(ton.drums); return g;
+}
+function fell(ton, von, bis, fall, pegel, dauer, t) {
+  const o = ton.ac.createOscillator();
+  o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + fall);
+  o.connect(schlag(ton, pegel, dauer, t)); o.start(t); o.stop(t + dauer);
+}
+function zisch(ton, art, frequenz, guete, pegel, dauer, t) {
+  const q = ton.ac.createBufferSource(), f = ton.ac.createBiquadFilter();
+  q.buffer = ton.rauschen; f.type = art; f.frequency.value = frequenz; f.Q.value = guete;
+  q.connect(f).connect(schlag(ton, pegel, dauer, t)); q.start(t, Math.random() * 0.5, dauer);
+}
+const DRUMS = {
+  kick:    (k, t, s) => { fell(k, 160, 48, 0.09, 2.2 * s, 0.42, t); zisch(k, 'highpass', 2500, 0.7, 0.18 * s, 0.015, t); },
+  snare:   (k, t, s) => { fell(k, 240, 170, 0.05, 1.0 * s, 0.18, t); zisch(k, 'highpass', 1400, 0.7, 1.1 * s, 0.2, t); },
+  hihat:   (k, t, s) => zisch(k, 'highpass', 7500, 0.9, 1.2 * s, 0.08, t),
+  offen:   (k, t, s) => zisch(k, 'highpass', 7000, 0.9, 1.0 * s, 0.4, t),
+  crash:   (k, t, s) => { zisch(k, 'highpass', 4500, 0.6, 1.0 * s, 1.3, t); zisch(k, 'bandpass', 3000, 0.8, 0.5 * s, 0.25, t); },
+  clap:    (k, t, s) => { for (const [v, d] of [[0, 0.02], [0.011, 0.02], [0.022, 0.2]]) zisch(k, 'bandpass', 1500, 1.1, 2.2 * s, d, t + v); },
+  tomtief: (k, t, s) => fell(k, 150, 85, 0.12, 1.8 * s, 0.45, t),
+  tomhoch: (k, t, s) => fell(k, 250, 150, 0.1, 1.6 * s, 0.35, t)
+};
+// Einzige Stelle, an der aus einer Nachricht Klang wird. staerke: 0 bis 1.
+function ausgabe({ info, staerke }) {
+  if (!ton) return null;
+  if (info.art === 'drum') { DRUMS[info.drum](ton, ton.ac.currentTime, staerke); return null; }
+  return spieleSynth(ton, info.noten, staerke);
+}
+function feldAn(f, staerke, jetzt) {
+  f.stimme?.(); f.aktiv = true; f.seit = jetzt;
+  f.stimme = ausgabe({ info: f.info, staerke });
+}
+function feldAus(f) { f.aktiv = false; f.stimme?.(); f.stimme = null; }
+
+// ---------- Auslöser ----------
+const SPIEL = 0.10;       // so viel weiter müssen die Finger zum Öffnen auseinander
+const GEDULD = 150;       // ms: kurze Aussetzer der Erkennung zählen nicht als Loslassen
+const RUHE = 25;          // ms: Finger müssen so lange offen sein, einzelne Zitterbilder zählen nicht
+const SPERRE = 90;        // ms: Mindestabstand zwischen zwei Schlägen derselben Hand
+const engeSchwelle = () => 0.12 + 0.18 * stand.empf / 100;   // Fingerabstand im Verhältnis zur Handgröße
+const kern = () => 0.22 + 0.25 * stand.empf / 100;           // Größe der Feldmitte (0.5 = bis zum Rand)
+const istDrin = (p, f) => p.x >= f.x && p.x <= f.x + f.b && p.y >= f.y && p.y <= f.y + f.h;
+const istInMitte = (p, f, k) => Math.hypot((p.x - f.x - f.b / 2) / f.b, (p.y - f.y - f.h / 2) / f.h) <= k;
+
+let griffe = [];          // Gedächtnis je Hand
+function messeHand(h, B, H) {
+  const abstand = (a, b) => Math.hypot((h[a].x - h[b].x) * B, (h[a].y - h[b].y) * H);
+  return { spitze: h[ZEIGE], griff: { x: (h[DAUMEN].x + h[ZEIGE].x) / 2, y: (h[DAUMEN].y + h[ZEIGE].y) / 2 },
+           groesse: Math.max(abstand(0, 9), 1.4 * abstand(5, 17)), spalt: abstand(DAUMEN, ZEIGE), B, H };
+}
+function pruefe(messungen, jetzt) {
+  // Jede Hand ihrer Fassung aus dem vorigen Bild zuordnen
+  const paare = [];
+  for (const m of messungen) for (const g of griffe) {
+    const d = Math.hypot(m.griff.x - g.x, m.griff.y - g.y);
+    if (d < 0.3) paare.push({ m, g, d });
+  }
+  paare.sort((a, b) => a.d - b.d);
+  const vergeben = new Set();
+  for (const { m, g } of paare) if (!m.g && !vergeben.has(g)) { m.g = g; vergeben.add(g); }
+
+  const zu = engeSchwelle();
+  for (const m of messungen) {
+    let g = m.g;
+    if (!g) { g = m.g = { zusammen: false, bereit: false, offenSeit: null, feld: null, letzter: -Infinity, groesse: m.groesse, spitze: m.spitze, spalt: 9, zuletzt: jetzt }; griffe.push(g); }
+    const dt = Math.max(1, jetzt - g.zuletzt) / 1000;
+    g.groesse += (m.groesse - g.groesse) * 0.2;            // Sprünge der Handgröße sollen nichts auslösen
+    const spalt = m.spalt / g.groesse;
+    m.tempo = Math.hypot((m.spitze.x - g.spitze.x) * m.B, (m.spitze.y - g.spitze.y) * m.H) / g.groesse / dt;  // Handgrößen pro Sekunde
+    const schliessen = (g.spalt - spalt) / dt;
+    Object.assign(g, { x: m.griff.x, y: m.griff.y, spitze: m.spitze, spalt, zuletzt: jetzt });
+
+    if (spalt > zu + SPIEL) {
+      g.offenSeit ??= jetzt;
+      if (jetzt - g.offenSeit >= RUHE) { g.bereit = true; if (g.zusammen) lasseLos(g); }
+    } else g.offenSeit = null;
+    if (!g.zusammen && g.bereit && spalt < zu && jetzt - g.letzter >= SPERRE) {
+      Object.assign(g, { zusammen: true, bereit: false, offenSeit: null, letzter: jetzt });
+      g.feld = felder.findLast(f => f.art === 'finger' && istDrin(m.griff, f)) ?? null;
+      if (g.feld) feldAn(g.feld, klemme(0.55 + schliessen / 14, 0.55, 1), jetzt);
+    }
+    m.zusammen = g.zusammen;
+  }
+  griffe = griffe.filter(g => jetzt - g.zuletzt <= GEDULD || (lasseLos(g), false));
+
+  for (const f of felder) {
+    if (f.art === 'finger') { f.nah = messungen.some(m => istDrin(m.griff, f)); continue; }
+    f.nah = messungen.some(m => istDrin(m.spitze, f));
+    const treffer = messungen.filter(m => istInMitte(m.spitze, f, kern() * (f.aktiv ? 1.25 : 1)));
+    if (treffer.length) {
+      f.zuletztDrin = jetzt; f.haende = messungen.length;
+      if (!f.aktiv) feldAn(f, klemme(0.5 + Math.max(...treffer.map(m => m.tempo)) / 16, 0.5, 1), jetzt);
+    } else if (f.aktiv && !(messungen.length < f.haende && jetzt - f.zuletztDrin <= GEDULD)) feldAus(f);
+  }
+}
+function lasseLos(g) {
+  const f = g.feld; g.feld = null; g.zusammen = false;
+  if (f && !griffe.some(a => a.feld === f)) feldAus(f);
+}
+function allesAus() { griffe = []; for (const f of felder) { feldAus(f); f.nah = false; } }
+
+// Dieselbe Hand wird manchmal doppelt erkannt. Dann bleibt nur eine übrig.
+function ohneDoppelte(haende, B, H) {
+  const d = (a, b) => Math.hypot((a.x - b.x) * B, (a.y - b.y) * H);
+  return haende.filter((h, i) => !haende.slice(0, i).some(v => d(h[0], v[0]) + d(h[9], v[9]) < 0.6 * d(v[0], v[9])));
+}
+
+// ---------- Zeichnen ----------
+const FARBEN = { drum: '#ff8a4c', ton: '#4db8ff', akkord: '#c78bff' };
+function zeichneFelder(jetzt) {
+  const B = bild.width, H = bild.height, E = Math.min(B, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of felder) {
+    const x = f.x * B, y = f.y * H, b = f.b * B, h = f.h * H, farbe = FARBEN[f.info.art], ecke = E / 40;
+    ctx.globalAlpha = f.aktiv ? 0.7 : f.nah ? 0.4 : 0.22; ctx.fillStyle = farbe;
+    ctx.beginPath(); ctx.roundRect(x, y, b, h, ecke); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = E / (f.aktiv || f === gewaehlt ? 100 : 240); ctx.strokeStyle = f.aktiv || f === gewaehlt ? '#ffffff' : farbe; ctx.stroke();
+    if (f.art === 'mitte') {
+      ctx.beginPath(); ctx.ellipse(x + b / 2, y + h / 2, b * kern(), h * kern(), 0, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = farbe; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.setLineDash([E / 60, E / 90]); ctx.lineWidth = E / 260; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
+    }
+    const t = (jetzt - f.seit) / 300;                      // kurzer Ring im Moment des Schlags
+    if (t < 1) {
+      const w = t * E / 25;
+      ctx.globalAlpha = 1 - t; ctx.lineWidth = E / 120; ctx.strokeStyle = farbe;
+      ctx.beginPath(); ctx.roundRect(x - w, y - w, b + 2 * w, h + 2 * w, ecke + w); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    let gr = Math.min(h * 0.36, E / 11);
+    ctx.font = `700 ${gr}px system-ui, sans-serif`;
+    const breit = ctx.measureText(f.info.name).width;
+    if (breit > b * 0.86) ctx.font = `700 ${gr * b * 0.86 / breit}px system-ui, sans-serif`;
+    ctx.lineWidth = E / 110; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.strokeText(f.info.name, x + b / 2, y + h / 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(f.info.name, x + b / 2, y + h / 2);
+    if (f === gewaehlt) { ctx.beginPath(); ctx.arc(x + b, y + h, E / 40, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+function zeichneHaende(haende, messungen) {
+  const B = bild.width, H = bild.height, r = Math.max(6, Math.min(B, H) / 45);
+  const punkt = (p, radius, voll) => {
+    ctx.beginPath(); ctx.arc(p.x * B, p.y * H, radius, 0, Math.PI * 2);
+    if (voll) { ctx.fillStyle = '#ffd23f'; ctx.fill(); }
+    ctx.lineWidth = r / 2; ctx.strokeStyle = '#14171c'; ctx.stroke();
+    ctx.lineWidth = r / 4; ctx.strokeStyle = voll ? '#ffffff' : '#ffd23f'; ctx.stroke();
+  };
+  const hatMitte = felder.some(f => f.art === 'mitte'), hatFinger = felder.some(f => f.art === 'finger');
+  haende.forEach((hand, i) => {
+    if ($('skelett').checked) {
+      ctx.lineWidth = r / 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff'; ctx.beginPath();
+      for (const [a, b] of KNOCHEN) { ctx.moveTo(hand[a].x * B, hand[a].y * H); ctx.lineTo(hand[b].x * B, hand[b].y * H); }
+      ctx.stroke();
+    }
+    const m = messungen[i];
+    if (hatMitte) punkt(m.spitze, r, true);                // voller Punkt: Spitze für die Feldmitte
+    if (hatFinger) punkt(m.griff, m.zusammen ? r * 1.3 : r * 0.8, !!m.zusammen);   // Ring: füllt sich beim Schließen
+  });
+}
+
+// ---------- Kamera und Erkennung ----------
+let erkenner = null, strom = null, letzteZeit = -1, laeuft = false, bilder = 0, rechenzeit = 0, messStart = 0;
+async function ladeErkenner() {
+  if (erkenner) return;
+  const { FilesetResolver, HandLandmarker } = await import(`${BIBLIOTHEK}/vision_bundle.mjs`);
+  const dateien = await FilesetResolver.forVisionTasks(`${BIBLIOTHEK}/wasm`);
+  const baue = delegate => HandLandmarker.createFromOptions(dateien, { baseOptions: { modelAssetPath: MODELL, delegate }, runningMode: 'VIDEO', numHands: 2 });
+  try { erkenner = await baue('GPU'); } catch (e) { console.warn('GPU nicht nutzbar, nehme CPU', e); erkenner = await baue('CPU'); }
+}
+async function starteKamera(id) {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('KEIN_ZUGRIFF');
+  allesAus();
+  strom?.getTracks().forEach(t => t.stop());
+  const handy = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+  strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+    width: { ideal: handy ? 640 : 1280 }, height: { ideal: handy ? 480 : 720 }, frameRate: { ideal: 60 },
+    ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }) } });
+  strom.getVideoTracks()[0].onended = () => { allesAus(); $('status').textContent = 'Kamera getrennt'; };
+  video.srcObject = strom; await video.play(); letzteZeit = -1;
+  const aktiv = strom.getVideoTracks()[0].getSettings().deviceId;
+  const liste = (await navigator.mediaDevices.enumerateDevices()).filter(g => g.kind === 'videoinput');
+  $('kameras').replaceChildren(...liste.map((g, i) => new Option(g.label || `Kamera ${i + 1}`, g.deviceId, false, g.deviceId === aktiv)));
+}
+function fehlertext(e) {
+  if (e.message === 'KEIN_ZUGRIFF') return 'Dieser Browser gibt die Kamera hier nicht frei. Öffne die Seite über ihre https-Adresse in Safari oder Chrome.';
+  if (e.name === 'NotAllowedError') return 'Die Kamera ist nicht erlaubt. Gib sie in den Browser-Einstellungen frei und versuch es noch einmal.';
+  if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') return 'Es wurde keine passende Kamera gefunden.';
+  if (e.name === 'NotReadableError') return 'Die Kamera ist belegt. Schließe andere Programme, die sie nutzen.';
+  return `Die Handerkennung konnte nicht geladen werden. Prüfe die Internetverbindung. (${e.message || e})`;
+}
+function schleife() {
+  requestAnimationFrame(schleife);
+  if (video.readyState < 2 || video.currentTime === letzteZeit) return;
+  letzteZeit = video.currentTime;
+  if (bild.width !== video.videoWidth || bild.height !== video.videoHeight) {
+    bild.width = video.videoWidth; bild.height = video.videoHeight;
+    if (hochkant !== bild.height > bild.width) { hochkant = !hochkant; ladeAufbau(); }
+  }
+  const B = bild.width, H = bild.height;
+  // Erst zeichnen, dann genau dieses Bild auswerten: So passen Hand und Markierung zusammen.
+  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(video, -B, 0, B, H); ctx.restore();
+  const t0 = performance.now();
+  const haende = ohneDoppelte(erkenner.detectForVideo(bild, t0).landmarks, B, H);
+  rechenzeit += performance.now() - t0; bilder++;
+  const messungen = haende.map(h => messeHand(h, B, H));
+  if (!bearbeiten) pruefe(messungen, t0);                  // Ton zuerst, Grafik danach
+  zeichneFelder(performance.now());
+  if (!bearbeiten) zeichneHaende(haende, messungen);
+  if (t0 - messStart >= 500) {
+    $('status').textContent = ['Keine Hand', '1 Hand', '2 Hände'][haende.length];
+    $('werte').textContent = `${Math.round(bilder * 1000 / (t0 - messStart))} Bilder/s · Erkennung ${Math.round(rechenzeit / bilder)} ms`;
+    bilder = rechenzeit = 0; messStart = t0;
+  }
+}
+
+// ---------- Bedienung ----------
+function fuelleKlangwahl() {
+  const gruppe = (titel, werte) => {
+    const g = document.createElement('optgroup'); g.label = titel;
+    g.append(...werte.map(w => new Option(w.text, w.klang))); return g;
+  };
+  const okt = k => { const n = loeseAuf(k).noten[0]; return `${loeseAuf(k).name} (Oktave ${Math.floor(n / 12) - 1})`; };
+  $('feldKlang').replaceChildren(
+    gruppe('Drums', Object.entries(DRUMNAMEN).map(([k, text]) => ({ text, klang: `drum:${k}` }))),
+    gruppe('Töne', Array.from({ length: 12 }, (_, i) => ({ text: okt(`ton:${i}`), klang: `ton:${i}` }))),
+    gruppe('Akkorde', Array.from({ length: 8 }, (_, i) => ({ text: loeseAuf(`akkord:${i}`).name + (i === 7 ? ' (hoch)' : ''), klang: `akkord:${i}` }))));
+}
+function zeigeBedienung() {
+  alle('#modus button').forEach(k => k.setAttribute('aria-pressed', k.dataset.was === stand.was));
+  alle('#synthArt button').forEach(k => k.setAttribute('aria-pressed', k.dataset.synth === stand.synth));
+  $('anzahl').value = anzahl();
+  $('anzahl').options[2].disabled = hochkant;
+  alle('.tonal').forEach(e => e.hidden = !synthFelder().length);
+  $('editor').hidden = !bearbeiten;
+  $('hinweis').hidden = !!gewaehlt;
+  alle('.feldwahl').forEach(e => e.hidden = !gewaehlt);
+  if (gewaehlt) { $('feldKlang').value = gewaehlt.klang; $('feldArt').value = gewaehlt.art; }
+  $('bearbKnopf').setAttribute('aria-pressed', bearbeiten);
+  $('bearbKnopf').textContent = bearbeiten ? 'Fertig' : 'Bearbeiten';
+  bild.classList.toggle('bearbeiten', bearbeiten);
+}
+function vorhoeren(f) { const aus = ausgabe({ info: f.info, staerke: 0.8 }); if (aus) setTimeout(aus, 350); }
+
+$('grundton').append(...TOENE.map((t, i) => new Option(t, i)));
+$('leiter').append(...Object.entries(LEITERN).map(([k, l]) => new Option(l.name, k)));
+for (const id of ['grundton', 'leiter', 'empf', 'laut']) $(id).value = stand[id];
+$('grundton').onchange = $('leiter').onchange = () => {
+  allesAus();
+  const vorher = synthFelder().map(f => f.klang).join(), voreinstellung = synthKlaenge(synthFelder().length).join();
+  stand.grundton = Number($('grundton').value); stand.leiter = $('leiter').value;
+  felder.forEach(f => f.info = loeseAuf(f.klang));
+  if (vorher === voreinstellung) setzeSynth();             // eigene Belegung bleibt unangetastet fuelleKlangwahl(); zeigeBedienung(); speichere();
+};
+$('empf').oninput = () => { stand.empf = Number($('empf').value); };
+$('laut').oninput = () => { stand.laut = Number($('laut').value); ton?.summe.gain.setTargetAtTime(lautstaerke(), ton.ac.currentTime, 0.02); };
+$('empf').onchange = $('laut').onchange = speichere;
+$('anzahl').onchange = () => { stand.anzahl = Number($('anzahl').value); ladeAufbau(); speichere(); };
+alle('#modus button').forEach(k => k.onclick = () => { stand.was = k.dataset.was; ladeAufbau(); speichere(); });
+alle('#synthArt button').forEach(k => k.onclick = () => { allesAus(); stand.synth = k.dataset.synth; setzeSynth(); zeigeBedienung(); speichere(); });
+$('einstKnopf').onclick = () => { const zu = !$('einstellungen').hidden; $('einstellungen').hidden = zu; $('einstKnopf').setAttribute('aria-pressed', !zu); };
+$('bearbKnopf').onclick = () => { bearbeiten = !bearbeiten; gewaehlt = null; allesAus(); zeigeBedienung(); };
+$('kameras').onchange = async e => { try { await starteKamera(e.target.value); } catch (err) { $('status').textContent = fehlertext(err); } };
+
+$('feldKlang').onchange = () => { gewaehlt.klang = $('feldKlang').value; gewaehlt.info = loeseAuf(gewaehlt.klang); vorhoeren(gewaehlt); zeigeBedienung(); speichere(); };
+$('feldArt').onchange = () => { gewaehlt.art = $('feldArt').value; speichere(); };
+$('feldWeg').onclick = () => { felder = felder.filter(f => f !== gewaehlt); gewaehlt = null; zeigeBedienung(); speichere(); };
+$('feldNeu').onclick = () => {
+  const drum = stand.was === 'drums';
+  gewaehlt = mitZustand({ x: 0.4, y: 0.4, b: hochkant ? 0.3 : 0.2, h: hochkant ? 0.18 : 0.27, klang: drum ? 'drum:kick' : `${stand.synth}:0`, art: drum ? 'mitte' : 'finger' });
+  felder.push(gewaehlt); zeigeBedienung(); speichere();
+};
+$('zurueck').onclick = () => { ladeAufbau(true); speichere(); };
+
+let zug = null;
+const ort = e => { const r = bild.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r }; };
+bild.onpointerdown = e => {
+  if (!bearbeiten) return;
+  const p = ort(e);
+  const ecke = gewaehlt && Math.hypot((p.x - gewaehlt.x - gewaehlt.b) * p.r.width, (p.y - gewaehlt.y - gewaehlt.h) * p.r.height) < 26;
+  if (!ecke) gewaehlt = felder.findLast(f => istDrin(p, f)) ?? null;
+  zug = gewaehlt && { ecke, dx: p.x - gewaehlt.x, dy: p.y - gewaehlt.y };
+  if (zug) bild.setPointerCapture(e.pointerId);
+  zeigeBedienung();
+};
+bild.onpointermove = e => {
+  if (!zug || !gewaehlt) return;
+  const p = ort(e), f = gewaehlt;
+  if (zug.ecke) { f.b = klemme(p.x - f.x, 0.08, 1 - f.x); f.h = klemme(p.y - f.y, 0.08, 1 - f.y); }
+  else { f.x = klemme(p.x - zug.dx, 0, 1 - f.b); f.y = klemme(p.y - zug.dy, 0, 1 - f.h); }
+};
+bild.onpointerup = bild.onpointercancel = () => { if (zug) { zug = null; speichere(); } };
+
+// Im Hintergrund steht die Erkennung still, deshalb darf dort kein Ton hängen bleiben.
+document.addEventListener('visibilitychange', () => document.hidden ? allesAus() : ton?.ac.resume());
+
+// Der Text im HTML bleibt nur stehen, wenn dieses Skript gar nicht läuft (z. B. in der Dateivorschau am Handy).
+const melde = (text, fehler = false) => { $('meldung').className = fehler ? 'fehler' : ''; $('meldung').textContent = text; };
+const kameraMoeglich = !!navigator.mediaDevices?.getUserMedia;
+melde(kameraMoeglich ? '' : fehlertext(new Error('KEIN_ZUGRIFF')), !kameraMoeglich);
+
+alle('#wahl button').forEach(k => k.onclick = async () => {
+  const sperre = an => alle('#wahl button').forEach(b => b.disabled = an);
+  sperre(true); melde('Bitte die Kamera erlauben …');
+  const warten = setTimeout(() => melde('Das dauert ungewöhnlich lange. Hast du die Kamera erlaubt? Sonst lade die Seite neu oder öffne sie direkt in Safari oder Chrome.', true), 20000);
+  try {
+    if (!ton) ton = baueTon(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), lautstaerke());
+    ton.ac.resume();
+    stand.was = k.dataset.was;
+    await Promise.all([starteKamera().then(() => melde('Handerkennung wird geladen …')), ladeErkenner()]);
+    hochkant = video.videoHeight > video.videoWidth;
+    fuelleKlangwahl(); ladeAufbau(); speichere();
+    $('start').hidden = true; $('unten').hidden = false; messStart = performance.now();
+    if (!laeuft) { laeuft = true; schleife(); }
+  } catch (e) {
+    console.error(e); strom?.getTracks().forEach(t => t.stop());
+    melde(fehlertext(e), true);
+  }
+  clearTimeout(warten);
+  sperre(false);
+});
+</script>
+</body>
+</html>
