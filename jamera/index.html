@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Erlaubt Abrufe nur dort, wo Bibliothek und Handmodell liegen. Sperrt damit auch die Nutzungsstatistik, die MediaPipe sonst an Google schickt. -->
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://cdn.jsdelivr.net https://storage.googleapis.com">
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Jamera</title>
 <meta name="description" content="Drums und Synth mit den Händen vor der Kamera spielen.">
 <style>
@@ -40,16 +44,35 @@
   #status { color: #c3cad4; }
   .rechts { margin-left: auto; }
   #haupt { position: sticky; top: 0; z-index: 1; }
-  @media (max-width: 600px) {
-    .zeile { gap: 4px 10px; padding: 6px 10px; } #unten { font-size: 14px; } #unten label { gap: 6px; }
-    #unten button, #unten select { padding: 6px 9px; } #regler input[type=range] { width: 72px; } .gruppe { gap: 4px; }
-  }
   #unten { padding-bottom: env(safe-area-inset-bottom); background: #1b2027; max-height: 45dvh; overflow: auto; }
+  #menueKnopf { display: none; }
+
+  /* Handy: Das Kamerabild füllt den Bildschirm, die Bedienung liegt eingeklappt darüber. Gleiche Bedingung wie KOMPAKT im Skript. */
+  @media (max-width: 600px), (max-height: 500px) {
+    #buehne { position: fixed; inset: 0; }
+    canvas { width: 100%; height: 100%; }
+    #menueKnopf { display: block; position: fixed; z-index: 1; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+      background: rgba(20,23,28,.65); border-color: rgba(255,255,255,.35); border-radius: 22px; padding: 8px 16px; }
+    #unten { display: none; position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; max-height: 70dvh; font-size: 14px;
+      background: rgba(20,23,28,.82); border-radius: 16px 16px 0 0;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    body.menue #unten, body.bearbeitet #unten { display: block; }
+    body.menue #menueKnopf, body.bearbeitet #menueKnopf { background: #ffd23f; border-color: #ffd23f; color: #14171c; font-weight: 700; }
+    body.bearbeitet #modus, body.bearbeitet #einstKnopf, body.bearbeitet #bearbKnopf, body.bearbeitet #haupt, body.bearbeitet #regler, body.bearbeitet #einstellungen { display: none; }
+    .zeile { background: none; gap: 4px 10px; padding: 8px 12px; } .zeile label { gap: 6px; } .gruppe { gap: 4px; }
+    #haupt { position: static; }
+    #unten button, #unten select { padding: 6px 9px; background-color: rgba(35,41,50,.85); }
+    #unten button[aria-pressed=true] { background: #ffd23f; }
+    #regler input[type=range] { width: 76px; }
+  }
+  /* quer liegen oben links und rechts Felder, deshalb der Knopf in der Mitte */
+  @media (max-height: 500px) { #menueKnopf { right: 50%; transform: translateX(50%); } }
 </style>
 </head>
 <body>
 <div id="buehne"><canvas id="bild" width="1280" height="720"></canvas></div>
 
+<button id="menueKnopf" aria-expanded="false" aria-controls="unten" hidden>Menü</button>
 <div id="unten" hidden>
   <div class="zeile" id="haupt">
     <div class="gruppe" id="modus" role="group" aria-label="Spielart">
@@ -357,6 +380,24 @@ function ohneDoppelte(haende, B, H) {
   return haende.filter((h, i) => !haende.slice(0, i).some(v => d(h[0], v[0]) + d(h[9], v[9]) < 0.6 * d(v[0], v[9])));
 }
 
+// ---------- Bildausschnitt ----------
+// Am Handy füllt das Bild den ganzen Bildschirm, was übersteht, wird abgeschnitten.
+// Alles rechnet mit dem sichtbaren Ausschnitt, damit kein Feld außerhalb landet.
+const KOMPAKT = matchMedia('(max-width: 600px), (max-height: 500px)');
+let ausschnitt = { x: 0, y: 0, b: 0, h: 0 }, buehnenform = 0;
+new ResizeObserver(([e]) => { buehnenform = e.contentRect.width / e.contentRect.height; }).observe($('buehne'));
+function passeBildAn() {
+  const vb = video.videoWidth, vh = video.videoHeight;
+  let b = vb, h = vh;
+  if (KOMPAKT.matches && buehnenform > 0) {
+    if (vb / vh > buehnenform) b = Math.round(vh * buehnenform); else h = Math.round(vb / buehnenform);
+  }
+  ausschnitt = { x: (vb - b) / 2, y: (vh - h) / 2, b, h };
+  if (bild.width !== b || bild.height !== h) { bild.width = b; bild.height = h; }
+  if (hochkant !== h > b) { hochkant = h > b; return true; }
+  return false;
+}
+
 // ---------- Zeichnen ----------
 const FARBEN = { drum: '#ff8a4c', ton: '#4db8ff', akkord: '#c78bff' };
 function zeichneFelder(jetzt) {
@@ -424,7 +465,7 @@ async function starteKamera(id) {
   strom?.getTracks().forEach(t => t.stop());
   const handy = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
   strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
-    width: { ideal: handy ? 640 : 1280 }, height: { ideal: handy ? 480 : 720 }, frameRate: { ideal: 60 },
+    width: { ideal: handy ? 960 : 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 },
     ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }) } });
   strom.getVideoTracks()[0].onended = () => { allesAus(); $('status').textContent = 'Kamera getrennt'; };
   video.srcObject = strom; await video.play(); letzteZeit = -1;
@@ -443,13 +484,10 @@ function schleife() {
   requestAnimationFrame(schleife);
   if (video.readyState < 2 || video.currentTime === letzteZeit) return;
   letzteZeit = video.currentTime;
-  if (bild.width !== video.videoWidth || bild.height !== video.videoHeight) {
-    bild.width = video.videoWidth; bild.height = video.videoHeight;
-    if (hochkant !== bild.height > bild.width) { hochkant = !hochkant; ladeAufbau(); }
-  }
+  if (passeBildAn()) ladeAufbau();
   const B = bild.width, H = bild.height;
   // Erst zeichnen, dann genau dieses Bild auswerten: So passen Hand und Markierung zusammen.
-  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(video, -B, 0, B, H); ctx.restore();
+  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(video, ausschnitt.x, ausschnitt.y, ausschnitt.b, ausschnitt.h, -B, 0, B, H); ctx.restore();
   const t0 = performance.now();
   const haende = ohneDoppelte(erkenner.detectForVideo(bild, t0).landmarks, B, H);
   rechenzeit += performance.now() - t0; bilder++;
@@ -489,6 +527,9 @@ function zeigeBedienung() {
   $('bearbKnopf').setAttribute('aria-pressed', bearbeiten);
   $('bearbKnopf').textContent = bearbeiten ? 'Fertig' : 'Bearbeiten';
   bild.classList.toggle('bearbeiten', bearbeiten);
+  document.body.classList.toggle('bearbeitet', bearbeiten);
+  $('menueKnopf').textContent = bearbeiten ? 'Fertig' : document.body.classList.contains('menue') ? 'Schließen' : 'Menü';
+  $('menueKnopf').setAttribute('aria-expanded', document.body.classList.contains('menue'));
 }
 function vorhoeren(f) { const aus = ausgabe({ info: f.info, staerke: 0.8 }); if (aus) setTimeout(aus, 350); }
 
@@ -509,7 +550,14 @@ $('anzahl').onchange = () => { stand.anzahl = Number($('anzahl').value); ladeAuf
 alle('#modus button').forEach(k => k.onclick = () => { stand.was = k.dataset.was; ladeAufbau(); speichere(); });
 alle('#synthArt button').forEach(k => k.onclick = () => { allesAus(); stand.synth = k.dataset.synth; setzeSynth(); zeigeBedienung(); speichere(); });
 $('einstKnopf').onclick = () => { const zu = !$('einstellungen').hidden; $('einstellungen').hidden = zu; $('einstKnopf').setAttribute('aria-pressed', !zu); };
-$('bearbKnopf').onclick = () => { bearbeiten = !bearbeiten; gewaehlt = null; allesAus(); zeigeBedienung(); };
+const schalteBearbeiten = an => { bearbeiten = an; gewaehlt = null; document.body.classList.remove('menue'); allesAus(); zeigeBedienung(); };
+$('bearbKnopf').onclick = () => schalteBearbeiten(!bearbeiten);
+$('menueKnopf').onclick = () => {
+  if (bearbeiten) return schalteBearbeiten(false);
+  document.body.classList.toggle('menue'); zeigeBedienung();
+};
+// Tippen ins Bild klappt das Menü wieder ein
+bild.addEventListener('click', () => { if (!bearbeiten && document.body.classList.contains('menue')) { document.body.classList.remove('menue'); zeigeBedienung(); } });
 $('kameras').onchange = async e => { try { await starteKamera(e.target.value); } catch (err) { $('status').textContent = fehlertext(err); } };
 
 $('feldKlang').onchange = () => { gewaehlt.klang = $('feldKlang').value; gewaehlt.info = loeseAuf(gewaehlt.klang); vorhoeren(gewaehlt); zeigeBedienung(); speichere(); };
@@ -558,9 +606,9 @@ alle('#wahl button').forEach(k => k.onclick = async () => {
     ton.ac.resume();
     stand.was = k.dataset.was;
     await Promise.all([starteKamera().then(() => melde('Handerkennung wird geladen …')), ladeErkenner()]);
-    hochkant = video.videoHeight > video.videoWidth;
+    passeBildAn();
     fuelleKlangwahl(); ladeAufbau(); speichere();
-    $('start').hidden = true; $('unten').hidden = false; messStart = performance.now();
+    $('start').hidden = true; $('unten').hidden = $('menueKnopf').hidden = false; messStart = performance.now();
     if (!laeuft) { laeuft = true; schleife(); }
   } catch (e) {
     console.error(e); strom?.getTracks().forEach(t => t.stop());
